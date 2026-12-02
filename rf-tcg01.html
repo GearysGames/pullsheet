@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<title>Geary's Games · Reality Fracture → TCG-01</title>
+<style>
+  /* ============ Geary's Games "nightsky" theme (same tokens as index.html) ============ */
+  :root{
+    --bg:#0a0f23; --panel:#141f42; --panel2:#1b2d5e; --line:#26355f;
+    --ink:#e8ecf8; --muted:#93a0bd; --accent:#e8621a; --accent2:#f4925c;
+    --pulled:#16a34a; --pulled-bg:#0e2b1e; --missing:#c0392b; --missing-bg:#3a1714;
+    --partial-bg:#2e2410; --partial-line:#8a6a2a; --amber:#c98a1c;
+    --foil:#8e7bd6; --tap:52px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;background-color:var(--bg);
+    background-image:
+      radial-gradient(1px 1px at 25px 35px, rgba(255,255,255,.40), transparent 45%),
+      radial-gradient(1px 1px at 130px 90px, rgba(255,255,255,.25), transparent 45%),
+      radial-gradient(1.5px 1.5px at 200px 40px, rgba(255,255,255,.35), transparent 45%),
+      radial-gradient(1px 1px at 70px 160px, rgba(255,255,255,.22), transparent 45%),
+      radial-gradient(1.2px 1.2px at 240px 140px, rgba(255,255,255,.30), transparent 45%);
+    background-size:280px 200px}
+  button{font-family:inherit;touch-action:manipulation}
+
+  /* ---------- header ---------- */
+  header{background:#0d1733;border-bottom:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 18px 10px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .back{flex:0 0 auto;display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:12px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;font-weight:800;
+    text-decoration:none;white-space:nowrap;touch-action:manipulation}
+  .back:active{border-color:var(--accent)}
+  .logo{height:44px;width:auto;display:block}
+  .titlebox{min-width:0}
+  .brand{font-weight:800;font-size:19px;letter-spacing:.3px;line-height:1.15;white-space:nowrap}
+  .datebox{color:var(--muted);font-size:13px;margin-top:2px}
+  .overall{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .stat{text-align:center;line-height:1.1;min-width:44px}
+  .stat .n{font-size:22px;font-weight:800}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .stat.miss .n{color:var(--accent2)}
+  .bar{width:180px;height:12px;background:var(--panel2);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pulled),#2ecc71);transition:width .25s}
+  .pct{font-size:15px;font-weight:800;min-width:44px;text-align:right}
+  @media (max-width: 900px){ .bar{width:120px} .overall{gap:12px} }
+
+  /* ---------- banners ---------- */
+  .banner{padding:9px 16px;font-size:13px;font-weight:600;text-align:center}
+  .banner.info{background:#13224a;color:#c9d4ee;border-bottom:1px solid var(--line)}
+  .banner.err{background:#3a1714;color:#ffd7d1;border-bottom:1px solid #7d2b22}
+  #planBanner{display:none}
+  #planBanner.show{display:block}
+
+  /* ---------- tabs ---------- */
+  nav{display:flex;gap:8px;padding:10px 14px;background:#0d1733;
+    border-bottom:1px solid var(--line);overflow-x:auto;flex-wrap:nowrap}
+  .tab{flex:0 0 auto;min-height:var(--tap);padding:8px 16px;border-radius:12px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    font-size:16px;font-weight:700;display:flex;align-items:center;gap:9px;cursor:pointer}
+  .tab .pill{font-size:12px;color:var(--muted);background:var(--bg);border-radius:20px;padding:2px 8px;min-width:30px;text-align:center}
+  .tab.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,98,26,.35) inset}
+  .tab.done .pill{color:#7ee59b}
+
+  main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px 120px}
+  .view{display:none;max-width:1240px;margin:0 auto}
+  body[data-tab="pull"] #pullView, body[data-tab="file"] #fileView, body[data-tab="guide"] #guideView{display:block}
+  .msg{color:var(--muted);text-align:center;padding:40px 20px;font-size:16px;line-height:1.5}
+
+  /* ---------- shared card + badges ---------- */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:8px 0}
+  .fo{display:inline-block;font-size:11px;font-weight:800;color:#1a1a1a;background:var(--foil);
+    border-radius:5px;padding:1px 6px;letter-spacing:.5px;vertical-align:1px}
+  .nf{display:inline-block;font-size:11px;font-weight:800;color:#c6d0e6;border:1px solid #5a6a95;
+    border-radius:5px;padding:0 5px;letter-spacing:.5px;vertical-align:1px}
+  .split{display:inline-block;font-size:11px;font-weight:900;color:#1a0d05;background:var(--accent2);
+    border-radius:5px;padding:1px 6px;letter-spacing:.5px;vertical-align:1px;margin-right:6px}
+  .lang{display:inline-block;font-size:11px;font-weight:700;color:#f0c96b;border:1px dashed #8a6a2a;
+    border-radius:5px;padding:0 5px;vertical-align:1px}
+  .btn{min-height:var(--tap);border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:16px;font-weight:800;padding:0 20px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+  .btn:active{border-color:var(--accent)}
+  .btn.accent{border-color:var(--accent);color:#fff}
+
+  /* ---------- tab 1: rule card ---------- */
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
+  .rules .r{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:#d6deef}
+  .rules .r b{color:#fff}
+  .dot{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;
+    font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  @media (max-width: 900px){ .rules{grid-template-columns:1fr} }
+
+  .filters{display:flex;gap:8px;margin:12px 2px 6px;flex-wrap:wrap}
+  .chip{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);font-size:15px;font-weight:800;cursor:pointer}
+  .chip.on{border-color:var(--accent);background:#3a2214;color:#fff;box-shadow:0 0 0 2px rgba(232,98,26,.30) inset}
+
+  /* ---------- tab 1: pull rows ---------- */
+  .row{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:8px 0;padding:10px 12px;
+    display:grid;grid-template-columns:52px 82px minmax(0,1fr) 64px 316px;grid-template-areas:"th nm info tg ctl";
+    align-items:center;column-gap:14px;transition:background .15s,border-color .15s,box-shadow .3s}
+  .row[hidden]{display:none}
+  .row[data-state="full"]{background:var(--pulled-bg);border-color:#276b3c}
+  .row[data-state="short"]{background:var(--partial-bg);border-color:var(--partial-line)}
+  .row[data-state="zero"]{background:var(--missing-bg);border-color:#7d2b22}
+  .row.flash{box-shadow:0 0 0 3px var(--accent),0 0 24px rgba(232,98,26,.5)}
+  .row .th{grid-area:th}
+  .thumb{flex:0 0 auto;width:52px;height:73px;border-radius:6px;background:var(--panel2);
+    border:1px solid var(--line);object-fit:cover;display:block;cursor:zoom-in}
+  .thumb.ph{display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);text-align:center;padding:2px;cursor:default}
+  .row .num{grid-area:nm;font-size:24px;font-weight:900;letter-spacing:.5px;color:#fff;font-variant-numeric:tabular-nums}
+  .row .info{grid-area:info;min-width:0}
+  .row .name{font-size:18px;font-weight:800;color:#f2f5fc;line-height:1.2}
+  .row .meta{font-size:14px;color:#c6d0e6;font-weight:600;margin-top:4px;line-height:1.5}
+  .row .dest{font-size:15px;font-weight:800;color:#ffc39e;margin-top:3px}
+  .row .had{font-size:12px;color:var(--muted);margin-top:2px}
+  .row .outcome{font-size:14px;font-weight:800;margin-top:4px;display:none}
+  .row[data-state="short"] .outcome{display:block;color:#f0c96b}
+  .row[data-state="zero"] .outcome{display:block;color:#ff9d8f}
+  .row .target{grid-area:tg;min-width:64px;height:62px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+  .row .target small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+  .row .target b{font-size:24px;font-weight:900}
+  .row .ctl{grid-area:ctl}
+  .ctl .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin:0 0 4px 2px}
+  .cnts{display:flex;gap:8px}
+  button.cnt{min-width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);font-size:20px;font-weight:900;cursor:pointer;padding:0 10px}
+  button.cnt.max{min-width:76px}
+  button.cnt.on[data-kind="full"]{background:var(--pulled);border-color:#2ecc71;color:#fff}
+  button.cnt.on[data-kind="zero"]{background:var(--missing);border-color:#e74c3c;color:#fff}
+  button.cnt.on[data-kind="short"]{background:var(--amber);border-color:#f0c96b;color:#1a1205}
+  @media (max-width: 900px){
+    .row{grid-template-columns:52px 74px minmax(0,1fr) auto;grid-template-areas:"th nm info tg" "th nm ctl ctl";row-gap:10px}
+    .row .num{font-size:22px}
+    .row .ctl{display:flex;align-items:center;gap:12px}
+    .ctl .lbl{margin:0}
+  }
+
+  /* ---------- tab 2: file ---------- */
+  .boxcard{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:center}
+  .boxcard svg{width:100%;height:auto;display:block}
+  .boxcard p{margin:0 0 10px;font-size:15px;line-height:1.45;color:#d6deef}
+  .boxcard p b{color:#fff}
+  @media (max-width: 1000px){ .boxcard{grid-template-columns:1fr} .boxcard svg{max-width:720px;margin:0 auto} }
+  #planCheck{font-size:14px;font-weight:800;padding:10px 14px;border-radius:10px;margin:8px 0;
+    background:#0e2b1e;border:1px solid #276b3c;color:#bfe9cb}
+  #planCheck[data-ok="0"]{background:#3a1714;border-color:#7d2b22;color:#ffd7d1}
+  .jumps{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+  .jump{min-height:52px;min-width:110px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center}
+  .jump .L{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+  .jump .pill{font-size:12px;color:var(--muted);background:var(--bg);border-radius:20px;padding:2px 8px}
+  section.div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0;scroll-margin-top:8px}
+  .dh{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .dh .L{width:52px;height:52px;border-radius:12px;background:var(--accent);color:#fff;font-size:30px;font-weight:900;
+    display:flex;align-items:center;justify-content:center}
+  .dh h3{margin:0;font-size:21px}
+  .dh .dc{font-size:14px;color:var(--muted);font-weight:600}
+  .dh .dc b{color:var(--ink)}
+  .slots{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:5px;margin:14px 0 10px}
+  .slot{height:40px;border-radius:7px;border:1px solid #3a4a78;background:transparent;color:var(--muted);
+    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+  .slot[data-state="file"]{background:var(--pulled);border-color:#2ecc71;color:#fff}
+  .slot[data-state="gap"]{background:var(--missing-bg);border:2px dashed #e74c3c;color:#ffb3a8}
+  @media (max-width: 1000px){ .slots{grid-template-columns:repeat(13,minmax(0,1fr))} .slot{height:42px;font-size:13px} }
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);flex-wrap:wrap;margin-bottom:6px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:16px;height:12px;border-radius:3px;border:1px solid #3a4a78}
+  .legend i.f{background:var(--pulled);border-color:#2ecc71} .legend i.g{background:var(--missing-bg);border:2px dashed #e74c3c}
+  .run{display:grid;grid-template-columns:132px 36px minmax(0,1fr) auto;align-items:center;gap:12px;
+    padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#111a38;margin:6px 0}
+  .run .rg{font-size:16px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .run .rg small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+  .run .thumb{width:36px;height:50px;border-radius:4px}
+  .run .rn{font-size:16px;font-weight:800;line-height:1.25}
+  .run .rn .n{color:#c3cde3;margin-right:6px}
+  .run .rm{font-size:13px;color:#c6d0e6;margin-top:2px;line-height:1.45}
+  .run .rs{font-size:14px;font-weight:800;text-align:right;max-width:240px;line-height:1.3}
+  .run[data-status="file"] .rs{color:#7ee59b}
+  .run[data-status="short"] .rs{color:#f0c96b}
+  .run[data-status="zero"] .rs{color:#ff9d8f}
+  .run[data-status="pending"] .rs{color:var(--muted)}
+  .run[data-status="file"]{border-color:#276b3c}
+  .run[data-status="short"]{border-color:var(--partial-line)}
+  .run[data-status="zero"]{border-color:#7d2b22}
+  @media (max-width: 900px){ .run{grid-template-columns:118px 36px minmax(0,1fr);row-gap:2px} .run .rs{grid-column:3;text-align:left;max-width:none} }
+  .note{background:#2e2410;border:1px solid #8a6a2a;color:#f0c96b;font-size:15px;line-height:1.45;font-weight:600}
+
+  /* ---------- tab 3: walkthrough ---------- */
+  .gh{margin:14px 4px 4px;font-size:28px;font-weight:900;letter-spacing:.2px}
+  .gsub{margin:0 4px 10px;color:var(--muted);font-size:16px}
+  .step{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+  .step .stxt{padding:16px 18px}
+  .step .sex{padding:16px 18px;border-left:1px solid var(--line);background:#111a38}
+  .step .sh{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .step .sn{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;font-size:18px;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .step h3{margin:0;font-size:21px}
+  .step p{margin:0 0 12px;font-size:16px;line-height:1.5;color:#d6deef}
+  .exl{font-size:11px;font-weight:800;color:var(--accent2);letter-spacing:.7px;text-transform:uppercase;margin-bottom:10px}
+  .exn{font-size:19px;font-weight:800}
+  .exm{font-size:14px;color:#c6d0e6;margin:4px 0 10px}
+  .hpill{display:inline-block;padding:5px 14px;border-radius:20px;font-weight:900;font-size:14px;background:#f0b85a;color:#3a2405}
+  .apill{display:inline-block;padding:5px 14px;border-radius:20px;font-weight:900;font-size:14px;background:#1d6b3b;color:#d6ffe4;border:1px solid #46c776}
+  .eq{display:flex;align-items:flex-start;gap:14px;font-variant-numeric:tabular-nums}
+  .eq .t{text-align:center}
+  .eq .t b{display:block;font-size:40px;font-weight:900;color:#fff;line-height:1}
+  .eq .t small{font-size:12px;color:var(--muted);font-weight:700}
+  .eq .op{font-size:30px;font-weight:800;color:var(--accent2);line-height:1.2}
+  .chips4{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .chips4 span.c{width:44px;height:40px;border-radius:9px;background:#3a2214;border:1px solid var(--accent);color:#fff;font-weight:900;
+    font-size:18px;display:flex;align-items:center;justify-content:center}
+  .chips4 span.a{color:var(--accent2);font-weight:900}
+  .excap{font-size:13px;color:var(--muted);line-height:1.4}
+  .confirmed{grid-column:1 / -1;border-top:1px solid var(--line);padding:14px 18px;background:#0f1734}
+  .confirmed h4{margin:0 0 8px;font-size:16px}
+  #subtractList{margin:0 0 10px;padding:0;list-style:none;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+  #subtractList li{padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px}
+  #subtractList li:last-child{border-bottom:none}
+  #subtractList li b{color:#7ee59b}
+  #subtractList:empty{display:none}
+  .muted{color:var(--muted);font-size:13px;line-height:1.45}
+  .orderp{background:#060a19;border:1px solid #3d5390;border-radius:14px;padding:18px 20px;margin:14px 0}
+  .orderp h3{margin:0 0 8px;font-size:21px}
+  .orderp p{margin:0 0 10px;font-size:16px;line-height:1.5;color:#d6deef}
+  .orderp .hl{color:#f0b85a;font-weight:800;margin:0}
+  .tip{background:#2e2410;border:1px solid #8a6a2a;border-radius:14px;padding:14px 18px;color:#f0c96b;font-weight:600;font-size:15px}
+  details.orig{margin:14px 0}
+  details.orig summary{min-height:52px;display:flex;align-items:center;padding:0 16px;border-radius:12px;background:var(--panel2);
+    border:1px solid var(--line);font-weight:800;font-size:16px;cursor:pointer}
+  details.orig img{display:block;width:100%;max-width:900px;margin:12px auto;border-radius:10px;cursor:zoom-in}
+  .resetzone{margin:40px 0 10px;padding-top:22px;border-top:1px dashed #3d4a72;text-align:center}
+  #resetBtn{border-color:#7d2b22;color:#ffb3a8;background:#2a1414}
+  @media (max-width: 900px){ .step{grid-template-columns:1fr} .step .sex{border-left:none;border-top:1px solid var(--line)} }
+
+  /* ---------- footer ---------- */
+  footer{position:fixed;left:0;right:0;bottom:0;background:#0d1733;border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;z-index:20}
+  .fl{min-width:0;flex:1}
+  .summary{color:var(--muted);font-size:14px}
+  .summary b{color:var(--ink)} .summary .m{color:var(--accent2)}
+  #saveState{font-size:13px;color:#7ee59b;font-weight:700;margin-top:3px}
+  #saveState[data-ok="0"]{color:#ff8a7a}
+  #nextOpen{margin-left:auto;height:54px;padding:0 22px;border-radius:14px;border:none;flex:0 0 auto;
+    background:var(--accent);color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+  #nextOpen:disabled{background:#1d6b3b;opacity:.9}
+  body:not([data-tab="pull"]) #nextOpen{display:none}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(4,7,18,.72);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:520px;width:100%;padding:22px}
+  .modal h2{margin:0 0 6px;font-size:22px}
+  .modal p{color:var(--muted);margin:6px 0 16px;line-height:1.4}
+  .modal .btns{display:flex;gap:12px}
+  .modal button{flex:1;height:54px;border-radius:12px;font-size:17px;font-weight:800;cursor:pointer;border:1px solid var(--line)}
+  .modal .cancel{background:var(--panel2);color:var(--ink)}
+  .modal .confirm{background:var(--missing);color:#fff;border:none}
+  #zoomOv{z-index:55;flex-direction:column;gap:12px;cursor:zoom-out}
+  #zoomOv img{max-width:min(92vw,480px);max-height:78vh;border-radius:18px;box-shadow:0 12px 60px rgba(0,0,0,.7)}
+  #zoomOv img.wide{max-width:96vw;max-height:86vh;border-radius:8px}
+  #zoomCap{color:var(--ink);font-weight:700;font-size:16px;text-align:center}
+  .toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#123d22;border:1px solid #2ecc71;
+    color:#d6ffe4;padding:14px 22px;border-radius:12px;font-weight:700;z-index:60;display:none}
+  .toast.show{display:block} .toast.err{background:#3a1714;border-color:#e74c3c;color:#ffd7d1}
+</style>
+</head>
+<body data-tab="pull">
+
+<header>
+  <a class="back" id="backLink" href="./">‹ Pull Sheet</a>
+  <img class="logo" src="https://images.shadowpos.com/store_01kp8wykrne8g960nefcrxz8sw/collections/upload_2026-05-29T23-41-41-789Z.png" alt="Geary's Games" onerror="this.style.display='none'">
+  <div class="titlebox">
+    <div class="brand">Reality Fracture → TCG-01</div>
+    <div class="datebox">One-time internal transfer · MTG9 (FRA) to TCG-01</div>
+  </div>
+  <div class="overall">
+    <div class="stat"><div class="n" id="stPulled">0</div><div class="l">Pulled</div></div>
+    <div class="stat miss"><div class="n" id="stShort">0</div><div class="l">Short</div></div>
+    <div class="stat"><div class="n" id="stLeft">100</div><div class="l">Left</div></div>
+    <div class="bar"><i id="stBar"></i></div>
+    <div class="pct" id="stPct">0%</div>
+  </div>
+</header>
+
+<div class="banner info" id="notice">Checking a row records the physical pull only. It does not change ShadowPOS, any listing or any order.</div>
+<div class="banner err" id="planBanner">Plan data does not add up. Stop and tell Ryan.</div>
+
+<nav id="tabs">
+  <div class="tab" data-tab="pull" role="button">1 · Pull from MTG9<span class="pill" id="cntPull">0/38</span></div>
+  <div class="tab" data-tab="file" role="button">2 · File in TCG-01<span class="pill" id="cntFile">0/100</span></div>
+  <div class="tab" data-tab="guide" role="button">Walkthrough</div>
+</nav>
+
+<main id="main">
+  <!-- ======================= TAB 1 ======================= -->
+  <div class="view" id="pullView">
+    <div class="card rules">
+      <div class="r"><span class="dot">1</span><span>Open box <b>MTG9</b> at the <b>FRA</b> divider. Work front to back in collector-number order (the list below is in that order).</span></div>
+      <div class="r"><span class="dot">2</span><span><b>Near Mint only.</b> Read the language on every card: bottom left, after the set code (<b>FRA • EN</b> expected). A copy in another language or condition is a different variant: leave it in MTG9.</span></div>
+      <div class="r"><span class="dot">3</span><span>Leave every copy owed to a paid order (including Mana Pool sales with a failed sync alert), plus <b>at least 1 more</b> of each exact variant for ShadowPOS. Sold since the 11:26 AM export? Pull that many fewer.</span></div>
+      <div class="r"><span class="dot">4</span><span>Pulled cards go in a <b>HOLD</b> pile. Could not pull the full target? Tap the number you actually pulled, even 0.</span></div>
+    </div>
+    <div class="filters" id="filters">
+      <button class="chip" data-filter="all">All 38</button>
+      <button class="chip" data-filter="open">Open <span id="fOpen">38</span></button>
+      <button class="chip" data-filter="short">Short or zero <span id="fShort">0</span></button>
+    </div>
+    <div id="pullList"></div>
+    <div class="msg" id="filterEmpty" hidden>Nothing to show under this filter.</div>
+  </div>
+
+  <!-- ======================= TAB 2 ======================= -->
+  <div class="view" id="fileView">
+    <div class="card boxcard">
+      <svg id="boxSvg" viewBox="50 62 690 236" role="img" aria-label="Box TCG-01 with dividers A, B, C and D from front to back" xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f4925c"/></marker></defs><polygon points="124.4,204.0 744.4,157.5 744.4,121.5 124.4,168.0" fill="#5c4630" stroke="#0a0f23" stroke-width="1.4" stroke-linejoin="round"/><polygon points="690.0,189.5 744.4,157.5 744.4,121.5 690.0,159.5" fill="#6e5538" stroke="#0a0f23" stroke-width="1.4" stroke-linejoin="round"/><polygon points="540.4,169.0 685.4,158.1 685.4,138.1 540.4,149.0" fill="#aeb8d0" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><polygon points="540.4,149.0 685.4,138.1 733.0,110.1 588.0,121.0" fill="#dfe5f2" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><line x1="546.2" y1="148.5" x2="593.8" y2="120.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="546.2" y1="168.5" x2="546.2" y2="148.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="552.0" y1="148.1" x2="599.6" y2="120.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="552.0" y1="168.1" x2="552.0" y2="148.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="557.8" y1="147.7" x2="605.4" y2="119.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="557.8" y1="167.7" x2="557.8" y2="147.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="563.6" y1="147.2" x2="611.2" y2="119.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="563.6" y1="167.2" x2="563.6" y2="147.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="569.4" y1="146.8" x2="617.0" y2="118.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="569.4" y1="166.8" x2="569.4" y2="146.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="575.2" y1="146.4" x2="622.8" y2="118.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="575.2" y1="166.4" x2="575.2" y2="146.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="581.0" y1="145.9" x2="628.6" y2="117.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="581.0" y1="165.9" x2="581.0" y2="145.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="586.8" y1="145.5" x2="634.4" y2="117.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="586.8" y1="165.5" x2="586.8" y2="145.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="592.6" y1="145.1" x2="640.2" y2="117.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="592.6" y1="165.1" x2="592.6" y2="145.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="598.4" y1="144.6" x2="646.0" y2="116.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="598.4" y1="164.6" x2="598.4" y2="144.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="604.2" y1="144.2" x2="651.8" y2="116.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="604.2" y1="164.2" x2="604.2" y2="144.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="610.0" y1="143.8" x2="657.6" y2="115.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="610.0" y1="163.8" x2="610.0" y2="143.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="615.8" y1="143.3" x2="663.4" y2="115.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="615.8" y1="163.3" x2="615.8" y2="143.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="621.6" y1="142.9" x2="669.2" y2="114.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="621.6" y1="162.9" x2="621.6" y2="142.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="627.4" y1="142.4" x2="675.0" y2="114.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="627.4" y1="162.4" x2="627.4" y2="142.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="633.2" y1="142.0" x2="680.8" y2="114.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="633.2" y1="162.0" x2="633.2" y2="142.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="639.0" y1="141.6" x2="686.6" y2="113.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="639.0" y1="161.6" x2="639.0" y2="141.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="644.8" y1="141.1" x2="692.4" y2="113.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="644.8" y1="161.1" x2="644.8" y2="141.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="650.6" y1="140.7" x2="698.2" y2="112.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="650.6" y1="160.7" x2="650.6" y2="140.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="656.4" y1="140.3" x2="704.0" y2="112.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="656.4" y1="160.3" x2="656.4" y2="140.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="662.2" y1="139.8" x2="709.8" y2="111.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="662.2" y1="159.8" x2="662.2" y2="139.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="668.0" y1="139.4" x2="715.6" y2="111.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="668.0" y1="159.4" x2="668.0" y2="139.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="673.8" y1="139.0" x2="721.4" y2="111.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="673.8" y1="159.0" x2="673.8" y2="139.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="679.6" y1="138.5" x2="727.2" y2="110.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="679.6" y1="158.5" x2="679.6" y2="138.5" stroke="#7d89a6" stroke-width="0.9"/><polygon points="535.7,200.2 586.7,170.2 586.7,114.2 535.7,144.2" fill="#e8621a" stroke="#f4925c" stroke-width="1.4" stroke-linejoin="round" fill-opacity="0.45"/><rect x="547.4" y="117.0" width="8" height="18.0" fill="#e8621a" stroke="#0a0f23" stroke-width="1"/><rect x="529.4" y="81.0" width="44" height="38" rx="8" fill="#e8621a" stroke="#0a0f23" stroke-width="1.4"/><text x="551.4" y="108.0" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">D</text><polygon points="390.4,180.2 535.4,169.3 535.4,149.3 390.4,160.2" fill="#aeb8d0" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><polygon points="390.4,160.2 535.4,149.3 583.0,121.3 438.0,132.2" fill="#dfe5f2" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><line x1="396.2" y1="159.8" x2="443.8" y2="131.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="396.2" y1="179.8" x2="396.2" y2="159.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="402.0" y1="159.4" x2="449.6" y2="131.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="402.0" y1="179.4" x2="402.0" y2="159.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="407.8" y1="158.9" x2="455.4" y2="130.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="407.8" y1="178.9" x2="407.8" y2="158.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="413.6" y1="158.5" x2="461.2" y2="130.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="413.6" y1="178.5" x2="413.6" y2="158.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="419.4" y1="158.1" x2="467.0" y2="130.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="419.4" y1="178.1" x2="419.4" y2="158.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="425.2" y1="157.6" x2="472.8" y2="129.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="425.2" y1="177.6" x2="425.2" y2="157.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="431.0" y1="157.2" x2="478.6" y2="129.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="431.0" y1="177.2" x2="431.0" y2="157.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="436.8" y1="156.7" x2="484.4" y2="128.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="436.8" y1="176.7" x2="436.8" y2="156.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="442.6" y1="156.3" x2="490.2" y2="128.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="442.6" y1="176.3" x2="442.6" y2="156.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="448.4" y1="155.9" x2="496.0" y2="127.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="448.4" y1="175.9" x2="448.4" y2="155.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="454.2" y1="155.4" x2="501.8" y2="127.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="454.2" y1="175.4" x2="454.2" y2="155.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="460.0" y1="155.0" x2="507.6" y2="127.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="460.0" y1="175.0" x2="460.0" y2="155.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="465.8" y1="154.6" x2="513.4" y2="126.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="465.8" y1="174.6" x2="465.8" y2="154.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="471.6" y1="154.1" x2="519.2" y2="126.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="471.6" y1="174.1" x2="471.6" y2="154.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="477.4" y1="153.7" x2="525.0" y2="125.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="477.4" y1="173.7" x2="477.4" y2="153.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="483.2" y1="153.3" x2="530.8" y2="125.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="483.2" y1="173.3" x2="483.2" y2="153.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="489.0" y1="152.8" x2="536.6" y2="124.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="489.0" y1="172.8" x2="489.0" y2="152.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="494.8" y1="152.4" x2="542.4" y2="124.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="494.8" y1="172.4" x2="494.8" y2="152.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="500.6" y1="152.0" x2="548.2" y2="124.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="500.6" y1="172.0" x2="500.6" y2="152.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="506.4" y1="151.5" x2="554.0" y2="123.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="506.4" y1="171.5" x2="506.4" y2="151.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="512.2" y1="151.1" x2="559.8" y2="123.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="512.2" y1="171.1" x2="512.2" y2="151.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="518.0" y1="150.7" x2="565.6" y2="122.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="518.0" y1="170.7" x2="518.0" y2="150.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="523.8" y1="150.2" x2="571.4" y2="122.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="523.8" y1="170.2" x2="523.8" y2="150.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="529.6" y1="149.8" x2="577.2" y2="121.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="529.6" y1="169.8" x2="529.6" y2="149.8" stroke="#7d89a6" stroke-width="0.9"/><polygon points="385.7,211.4 436.7,181.4 436.7,125.4 385.7,155.4" fill="#e8621a" stroke="#f4925c" stroke-width="1.4" stroke-linejoin="round" fill-opacity="0.45"/><rect x="397.4" y="128.2" width="8" height="18.0" fill="#e8621a" stroke="#0a0f23" stroke-width="1"/><rect x="379.4" y="92.2" width="44" height="38" rx="8" fill="#e8621a" stroke="#0a0f23" stroke-width="1.4"/><text x="401.4" y="119.2" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">C</text><polygon points="240.4,191.5 385.4,180.6 385.4,160.6 240.4,171.5" fill="#aeb8d0" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><polygon points="240.4,171.5 385.4,160.6 433.0,132.6 288.0,143.5" fill="#dfe5f2" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><line x1="246.2" y1="171.0" x2="293.8" y2="143.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="246.2" y1="191.0" x2="246.2" y2="171.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="252.0" y1="170.6" x2="299.6" y2="142.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="252.0" y1="190.6" x2="252.0" y2="170.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="257.8" y1="170.2" x2="305.4" y2="142.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="257.8" y1="190.2" x2="257.8" y2="170.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="263.6" y1="169.7" x2="311.2" y2="141.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="263.6" y1="189.7" x2="263.6" y2="169.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="269.4" y1="169.3" x2="317.0" y2="141.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="269.4" y1="189.3" x2="269.4" y2="169.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="275.2" y1="168.9" x2="322.8" y2="140.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="275.2" y1="188.9" x2="275.2" y2="168.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="281.0" y1="168.4" x2="328.6" y2="140.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="281.0" y1="188.4" x2="281.0" y2="168.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="286.8" y1="168.0" x2="334.4" y2="140.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="286.8" y1="188.0" x2="286.8" y2="168.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="292.6" y1="167.6" x2="340.2" y2="139.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="292.6" y1="187.6" x2="292.6" y2="167.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="298.4" y1="167.1" x2="346.0" y2="139.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="298.4" y1="187.1" x2="298.4" y2="167.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="304.2" y1="166.7" x2="351.8" y2="138.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="304.2" y1="186.7" x2="304.2" y2="166.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="310.0" y1="166.3" x2="357.6" y2="138.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="310.0" y1="186.3" x2="310.0" y2="166.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="315.8" y1="165.8" x2="363.4" y2="137.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="315.8" y1="185.8" x2="315.8" y2="165.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="321.6" y1="165.4" x2="369.2" y2="137.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="321.6" y1="185.4" x2="321.6" y2="165.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="327.4" y1="164.9" x2="375.0" y2="136.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="327.4" y1="184.9" x2="327.4" y2="164.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="333.2" y1="164.5" x2="380.8" y2="136.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="333.2" y1="184.5" x2="333.2" y2="164.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="339.0" y1="164.1" x2="386.6" y2="136.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="339.0" y1="184.1" x2="339.0" y2="164.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="344.8" y1="163.6" x2="392.4" y2="135.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="344.8" y1="183.6" x2="344.8" y2="163.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="350.6" y1="163.2" x2="398.2" y2="135.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="350.6" y1="183.2" x2="350.6" y2="163.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="356.4" y1="162.8" x2="404.0" y2="134.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="356.4" y1="182.8" x2="356.4" y2="162.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="362.2" y1="162.3" x2="409.8" y2="134.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="362.2" y1="182.3" x2="362.2" y2="162.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="368.0" y1="161.9" x2="415.6" y2="133.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="368.0" y1="181.9" x2="368.0" y2="161.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="373.8" y1="161.5" x2="421.4" y2="133.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="373.8" y1="181.5" x2="373.8" y2="161.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="379.6" y1="161.0" x2="427.2" y2="133.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="379.6" y1="181.0" x2="379.6" y2="161.0" stroke="#7d89a6" stroke-width="0.9"/><polygon points="235.7,222.7 286.7,192.7 286.7,136.7 235.7,166.7" fill="#e8621a" stroke="#f4925c" stroke-width="1.4" stroke-linejoin="round" fill-opacity="0.45"/><rect x="247.4" y="139.5" width="8" height="18.0" fill="#e8621a" stroke="#0a0f23" stroke-width="1"/><rect x="229.4" y="103.5" width="44" height="38" rx="8" fill="#e8621a" stroke="#0a0f23" stroke-width="1.4"/><text x="251.4" y="130.5" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">B</text><polygon points="90.4,202.7 235.4,191.8 235.4,171.8 90.4,182.7" fill="#aeb8d0" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><polygon points="90.4,182.7 235.4,171.8 283.0,143.8 138.0,154.7" fill="#dfe5f2" stroke="#0a0f23" stroke-width="1" stroke-linejoin="round"/><line x1="96.2" y1="182.3" x2="143.8" y2="154.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="96.2" y1="202.3" x2="96.2" y2="182.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="102.0" y1="181.9" x2="149.6" y2="153.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="102.0" y1="201.9" x2="102.0" y2="181.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="107.8" y1="181.4" x2="155.4" y2="153.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="107.8" y1="201.4" x2="107.8" y2="181.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="113.6" y1="181.0" x2="161.2" y2="153.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="113.6" y1="201.0" x2="113.6" y2="181.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="119.4" y1="180.6" x2="167.0" y2="152.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="119.4" y1="200.6" x2="119.4" y2="180.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="125.2" y1="180.1" x2="172.8" y2="152.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="125.2" y1="200.1" x2="125.2" y2="180.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="131.0" y1="179.7" x2="178.6" y2="151.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="131.0" y1="199.7" x2="131.0" y2="179.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="136.8" y1="179.2" x2="184.4" y2="151.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="136.8" y1="199.2" x2="136.8" y2="179.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="142.6" y1="178.8" x2="190.2" y2="150.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="142.6" y1="198.8" x2="142.6" y2="178.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="148.4" y1="178.4" x2="196.0" y2="150.4" stroke="#8f9bb8" stroke-width="0.9"/><line x1="148.4" y1="198.4" x2="148.4" y2="178.4" stroke="#7d89a6" stroke-width="0.9"/><line x1="154.2" y1="177.9" x2="201.8" y2="149.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="154.2" y1="197.9" x2="154.2" y2="177.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="160.0" y1="177.5" x2="207.6" y2="149.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="160.0" y1="197.5" x2="160.0" y2="177.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="165.8" y1="177.1" x2="213.4" y2="149.1" stroke="#8f9bb8" stroke-width="0.9"/><line x1="165.8" y1="197.1" x2="165.8" y2="177.1" stroke="#7d89a6" stroke-width="0.9"/><line x1="171.6" y1="176.6" x2="219.2" y2="148.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="171.6" y1="196.6" x2="171.6" y2="176.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="177.4" y1="176.2" x2="225.0" y2="148.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="177.4" y1="196.2" x2="177.4" y2="176.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="183.2" y1="175.8" x2="230.8" y2="147.8" stroke="#8f9bb8" stroke-width="0.9"/><line x1="183.2" y1="195.8" x2="183.2" y2="175.8" stroke="#7d89a6" stroke-width="0.9"/><line x1="189.0" y1="175.3" x2="236.6" y2="147.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="189.0" y1="195.3" x2="189.0" y2="175.3" stroke="#7d89a6" stroke-width="0.9"/><line x1="194.8" y1="174.9" x2="242.4" y2="146.9" stroke="#8f9bb8" stroke-width="0.9"/><line x1="194.8" y1="194.9" x2="194.8" y2="174.9" stroke="#7d89a6" stroke-width="0.9"/><line x1="200.6" y1="174.5" x2="248.2" y2="146.5" stroke="#8f9bb8" stroke-width="0.9"/><line x1="200.6" y1="194.5" x2="200.6" y2="174.5" stroke="#7d89a6" stroke-width="0.9"/><line x1="206.4" y1="174.0" x2="254.0" y2="146.0" stroke="#8f9bb8" stroke-width="0.9"/><line x1="206.4" y1="194.0" x2="206.4" y2="174.0" stroke="#7d89a6" stroke-width="0.9"/><line x1="212.2" y1="173.6" x2="259.8" y2="145.6" stroke="#8f9bb8" stroke-width="0.9"/><line x1="212.2" y1="193.6" x2="212.2" y2="173.6" stroke="#7d89a6" stroke-width="0.9"/><line x1="218.0" y1="173.2" x2="265.6" y2="145.2" stroke="#8f9bb8" stroke-width="0.9"/><line x1="218.0" y1="193.2" x2="218.0" y2="173.2" stroke="#7d89a6" stroke-width="0.9"/><line x1="223.8" y1="172.7" x2="271.4" y2="144.7" stroke="#8f9bb8" stroke-width="0.9"/><line x1="223.8" y1="192.7" x2="223.8" y2="172.7" stroke="#7d89a6" stroke-width="0.9"/><line x1="229.6" y1="172.3" x2="277.2" y2="144.3" stroke="#8f9bb8" stroke-width="0.9"/><line x1="229.6" y1="192.3" x2="229.6" y2="172.3" stroke="#7d89a6" stroke-width="0.9"/><polygon points="85.7,233.9 136.7,203.9 136.7,147.9 85.7,177.9" fill="#e8621a" stroke="#f4925c" stroke-width="1.4" stroke-linejoin="round" fill-opacity="0.45"/><rect x="97.4" y="150.7" width="8" height="18.0" fill="#e8621a" stroke="#0a0f23" stroke-width="1"/><rect x="79.4" y="114.7" width="44" height="38" rx="8" fill="#e8621a" stroke="#0a0f23" stroke-width="1.4"/><text x="101.4" y="141.7" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">A</text><polygon points="70.0,236.0 690.0,189.5 690.0,159.5 70.0,206.0" fill="#a8845a" stroke="#0a0f23" stroke-width="1.4" stroke-linejoin="round"/><line x1="70.0" y1="206.0" x2="690.0" y2="159.5" stroke="#d9b886" stroke-width="1.2"/><polygon points="70.0,236.0 124.4,204.0 124.4,148.0 70.0,188.0" fill="#c9a574" stroke="#0a0f23" stroke-width="1.4" stroke-linejoin="round"/><rect x="72.0" y="201.6" width="98" height="30" rx="7" fill="#fff8e8" stroke="#0a0f23" stroke-width="1.4"/><text x="121.0" y="222.6" text-anchor="middle" font-size="17" font-weight="800" fill="#0a0f23">TCG-01</text><line x1="286.0" y1="237.2" x2="630.0" y2="211.0" stroke="#f4925c" stroke-width="3" stroke-linecap="round" marker-end="url(#arr)"/><text x="326.0" y="267.2" font-size="18" font-weight="800" fill="#f4925c">Front to back</text><text x="72.0" y="257.6" font-size="15" font-weight="700" fill="#c6d0e6">Box label</text></svg>
+      <div>
+        <p>Label the box <b>TCG-01</b> and the four dividers <b>A, B, C and D</b>. Nothing else gets a label: no cards, no positions.</p>
+        <p><b>A-03</b> means the third original entry behind divider A. The numbers live on the pick map, not on the cards.</p>
+        <p>File in the order shown below, front to back, up to 25 behind each divider.</p>
+      </div>
+    </div>
+    <div id="planCheck" data-ok="1"></div>
+    <div class="jumps" id="jumps"></div>
+    <div class="legend"><span><i class="f"></i>File a pulled copy here</span><span><i class="g"></i>Short: stays empty</span><span><i></i>Not pulled yet</span></div>
+    <div id="divs"></div>
+    <div class="card note">Short copy: nothing goes in that slot. Do not slide cards forward from the next divider; later dividers keep their letters. A plain scrap can hold the gap if you want to count positions.</div>
+  </div>
+
+  <!-- ======================= TAB 3 ======================= -->
+  <div class="view" id="guideView">
+    <h2 class="gh">From the shelf to the first sale</h2>
+    <p class="gsub">Move verified copies from Fortress box MTG9 to the new TCG-01 box.</p>
+
+    <div class="card step">
+      <div class="stxt">
+        <div class="sh"><span class="sn">1</span><h3>Pull into a hold pile</h3></div>
+        <p>Open MTG9 at the FRA divider. Protect paid orders, including Mana Pool sales with failed sync alerts. Pull the iPad quantities, keeping at least one of each exact variant for ShadowPOS.</p>
+        <button class="btn accent" data-go="pull">Open the pull list</button>
+      </div>
+      <div class="sex">
+        <div class="exl">Example from the pull list</div>
+        <div class="exn">Clash of Elements #0126</div>
+        <div class="exm">Foil · Near Mint · up to 4</div>
+        <span class="hpill">HOLD</span>
+      </div>
+    </div>
+
+    <div class="card step">
+      <div class="stxt">
+        <div class="sh"><span class="sn">2</span><h3>Subtract the copies once</h3></div>
+        <p>By hand, in ShadowPOS: deduct only the copies you confirmed in the pull, once. Then check the lower count shows on your website, Mana Pool and CardTrader, wherever that variant is listed, before anything is listed on TCGplayer.</p>
+      </div>
+      <div class="sex">
+        <div class="exl">If all four are free to move</div>
+        <div class="eq">
+          <div class="t"><b>10</b><small>at count</small></div><div class="op">−</div>
+          <div class="t"><b>4</b><small>to TCG</small></div><div class="op">=</div>
+          <div class="t"><b>6</b><small>remain</small></div>
+        </div>
+      </div>
+      <div class="confirmed">
+        <h4 id="confHead">Confirmed so far: 0 copies in 0 variants</h4>
+        <ul id="subtractList"></ul>
+        <div class="msg" id="subtractEmpty" style="padding:10px 0;text-align:left">Nothing confirmed yet.</div>
+        <p class="muted">This list is read only. Rows you have not recorded yet are not on it. Subtract from the current count in ShadowPOS; do not type an old number.</p>
+        <button class="btn" id="copyList">Copy list</button>
+      </div>
+    </div>
+
+    <div class="card step">
+      <div class="stxt">
+        <div class="sh"><span class="sn">3</span><h3>Scan and file</h3></div>
+        <p>Follow the pick map from A to D. Scan card fronts with the fi-8170 into a TCGplayer-only folder. Keep each finish, condition and language together in its own scan batch. Restore pick-map order after scanning.</p>
+        <button class="btn accent" data-go="file">Open the filing map</button>
+      </div>
+      <div class="sex">
+        <div class="exl">TCGplayer scan and identify</div>
+        <div class="chips4"><span class="c">A</span><span class="a">→</span><span class="c">B</span><span class="a">→</span><span class="c">C</span><span class="a">→</span><span class="c">D</span></div>
+        <div class="excap">Restore pick-map order after scanning.</div>
+      </div>
+    </div>
+
+    <div class="card step">
+      <div class="stxt">
+        <div class="sh"><span class="sn">4</span><h3>Stage, check and publish</h3></div>
+        <p>Verify matches and language. Use TCGplayer Market with a $0.25 test floor. Hold uncertain matches or prices. Practice finding five cards, then publish the verified quantities once.</p>
+      </div>
+      <div class="sex">
+        <div class="exl">Copy status on the pick map</div>
+        <div class="chips4" style="gap:12px"><span class="hpill">Hold</span><span class="a">→</span><span class="apill">Available</span></div>
+        <div class="excap">Mark Available on the pick map after the listing is live.</div>
+      </div>
+    </div>
+
+    <div class="orderp">
+      <h3>When a TCGplayer order comes in</h3>
+      <p>Fill TCGplayer orders from TCG-01 only, never from MTG9. Find the exact card under its letter. Match the collector number, finish, condition and language. Pull it, mark that copy Picked on the pick map and pack the order.</p>
+      <p class="hl">If a copy is short during intake, leave its row on Hold. Keep later section letters as assigned.</p>
+    </div>
+
+    <div class="tip">After a sale, fan the section for the matching card. Keep the remaining cards in order.</div>
+
+    <details class="orig">
+      <summary>Show the original illustrated guide (2 pages)</summary>
+      <img src="guide/rf-tcg01-guide-1.png" loading="lazy" alt="Original guide, page 1" data-cap="Original guide, page 1 of 2">
+      <img src="guide/rf-tcg01-guide-2.png" loading="lazy" alt="Original guide, page 2" data-cap="Original guide, page 2 of 2">
+    </details>
+
+    <div class="resetzone">
+      <button class="btn" id="resetBtn">Reset this checklist</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="fl">
+    <div class="summary" id="summary"></div>
+    <div id="saveState" data-ok="1">Progress saves on this iPad as you go</div>
+  </div>
+  <button id="nextOpen">Next open row ↓</button>
+</footer>
+
+<div class="overlay" id="resetOv">
+  <div class="modal">
+    <h2>Clear every recorded pull?</h2>
+    <p>This erases the counts saved on this iPad. It cannot be undone. Nothing in ShadowPOS changes either way.</p>
+    <div class="btns">
+      <button class="cancel" id="resetCancel">Keep my progress</button>
+      <button class="confirm" id="resetConfirm">Clear everything</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="zoomOv"><img id="zoomImg" alt=""><div id="zoomCap"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Geary's Games: one-time Reality Fracture → TCG-01 transfer checklist
+   (2026-12-02). Self-contained: no fetch, no polling, no reloads.
+   Data below is generated from rf_data.json by a script (never retyped).
+   Progress lives only in localStorage key gg_rf_tcg01_v1 on this iPad.
+   ============================================================ */
+var RF = [{"line":"01","name":"Clash of Elements","num":"0126","finish":"Foil","treatment":"","target":4,"had":10,"slots":["A-01","A-02","A-03","A-04"],"img":"https://cards.scryfall.io/small/front/b/6/b61bcef7-5832-45e6-a2bc-26d4f23707fc.jpg?1788878210","img_lg":"https://cards.scryfall.io/normal/front/b/6/b61bcef7-5832-45e6-a2bc-26d4f23707fc.jpg?1788878210"},
+{"line":"02","name":"Bloombrute","num":"0124","finish":"Foil","treatment":"","target":4,"had":7,"slots":["A-05","A-06","A-07","A-08"],"img":"https://cards.scryfall.io/small/front/6/b/6b804503-9c70-4b1f-bb13-a65fb6dd3ef8.jpg?1789644843","img_lg":"https://cards.scryfall.io/normal/front/6/b/6b804503-9c70-4b1f-bb13-a65fb6dd3ef8.jpg?1789644843"},
+{"line":"03","name":"Mountain","num":"0393","finish":"Foil","treatment":"Borderless Full Art Card","target":4,"had":7,"slots":["A-09","A-10","A-11","A-12"],"img":"https://cards.scryfall.io/small/front/a/4/a49ae3b7-4b1f-41b6-8c05-cbdc44f070cb.jpg?1790137012","img_lg":"https://cards.scryfall.io/normal/front/a/4/a49ae3b7-4b1f-41b6-8c05-cbdc44f070cb.jpg?1790137012"},
+{"line":"04","name":"Plan for All Outcomes","num":"0035","finish":"Foil","treatment":"","target":4,"had":7,"slots":["A-13","A-14","A-15","A-16"],"img":"https://cards.scryfall.io/small/front/c/4/c4effc17-0d0e-423a-b5f2-597ea6c71f67.jpg?1790746542","img_lg":"https://cards.scryfall.io/normal/front/c/4/c4effc17-0d0e-423a-b5f2-597ea6c71f67.jpg?1790746542"},
+{"line":"05","name":"Way of the Pyromancer","num":"0254","finish":"Foil","treatment":"","target":4,"had":7,"slots":["A-17","A-18","A-19","A-20"],"img":"https://cards.scryfall.io/small/front/c/1/c1a00020-7c14-4503-a057-5763704bb83e.jpg?1788878311","img_lg":"https://cards.scryfall.io/normal/front/c/1/c1a00020-7c14-4503-a057-5763704bb83e.jpg?1788878311"},
+{"line":"06","name":"Yuriko, Hope from the Shadows","num":"0226","finish":"Normal","treatment":"","target":4,"had":7,"slots":["A-21","A-22","A-23","A-24"],"img":"https://cards.scryfall.io/small/front/4/5/45e81487-8b8c-480b-922a-eaa9edc7201d.jpg?1789127717","img_lg":"https://cards.scryfall.io/normal/front/4/5/45e81487-8b8c-480b-922a-eaa9edc7201d.jpg?1789127717"},
+{"line":"07","name":"Precise Redaction","num":"0362","finish":"Foil","treatment":"Borderless Card","target":4,"had":6,"slots":["A-25","B-01","B-02","B-03"],"img":"https://cards.scryfall.io/small/front/4/b/4b15b2c1-c3fd-474e-872f-464083a0e0bf.jpg?1790136339","img_lg":"https://cards.scryfall.io/normal/front/4/b/4b15b2c1-c3fd-474e-872f-464083a0e0bf.jpg?1790136339"},
+{"line":"08","name":"Tinybones, Pocket Nuisance","num":"0237","finish":"Foil","treatment":"","target":4,"had":6,"slots":["B-04","B-05","B-06","B-07"],"img":"https://cards.scryfall.io/small/front/2/f/2f47ddf7-35b6-4205-8045-f057914c5f64.jpg?1788329294","img_lg":"https://cards.scryfall.io/normal/front/2/f/2f47ddf7-35b6-4205-8045-f057914c5f64.jpg?1788329294"},
+{"line":"09","name":"Way of the Mentor","num":"0208","finish":"Foil","treatment":"","target":4,"had":6,"slots":["B-08","B-09","B-10","B-11"],"img":"https://cards.scryfall.io/small/front/1/a/1a59d5b1-12d6-486b-bd29-ca371359addd.jpg?1789729554","img_lg":"https://cards.scryfall.io/normal/front/1/a/1a59d5b1-12d6-486b-bd29-ca371359addd.jpg?1789729554"},
+{"line":"10","name":"Germinate Recruits","num":"0009","finish":"Normal","treatment":"","target":4,"had":5,"slots":["B-12","B-13","B-14","B-15"],"img":"https://cards.scryfall.io/small/front/1/b/1b5d7d19-b32a-4786-ae9a-00da5e6658ad.jpg?1789644810","img_lg":"https://cards.scryfall.io/normal/front/1/b/1b5d7d19-b32a-4786-ae9a-00da5e6658ad.jpg?1789644810"},
+{"line":"11","name":"Gideon's Memorial","num":"0292","finish":"Normal","treatment":"Borderless Card","target":4,"had":5,"slots":["B-16","B-17","B-18","B-19"],"img":"https://cards.scryfall.io/small/front/b/6/b658f046-bacd-40f5-85ba-af2ab8071b71.jpg?1790135537","img_lg":"https://cards.scryfall.io/normal/front/b/6/b658f046-bacd-40f5-85ba-af2ab8071b71.jpg?1790135537"},
+{"line":"12","name":"Karn, Gilded Guardian","num":"0316","finish":"Normal","treatment":"Borderless Card","target":4,"had":5,"slots":["B-20","B-21","B-22","B-23"],"img":"https://cards.scryfall.io/small/front/3/c/3c3863a1-7c9f-4884-8915-84d088ce231c.jpg?1790135718","img_lg":"https://cards.scryfall.io/normal/front/3/c/3c3863a1-7c9f-4884-8915-84d088ce231c.jpg?1790135718"},
+{"line":"13","name":"Marwyn, the Preserver","num":"0263","finish":"Foil","treatment":"","target":4,"had":5,"slots":["B-24","B-25","C-01","C-02"],"img":"https://cards.scryfall.io/small/front/9/0/90f33f99-7bc5-42e1-815e-bfb4c2b74107.jpg?1789644564","img_lg":"https://cards.scryfall.io/normal/front/9/0/90f33f99-7bc5-42e1-815e-bfb4c2b74107.jpg?1789644564"},
+{"line":"14","name":"Winter, Tormented Loner","num":"0307","finish":"Foil","treatment":"Borderless Card","target":4,"had":5,"slots":["C-03","C-04","C-05","C-06"],"img":"https://cards.scryfall.io/small/front/9/2/926fadc8-2478-43ba-8e9a-ff608d651056.jpg?1790135641","img_lg":"https://cards.scryfall.io/normal/front/9/2/926fadc8-2478-43ba-8e9a-ff608d651056.jpg?1790135641"},
+{"line":"15","name":"Codie, Ravenous Codex","num":"0431","finish":"Normal","treatment":"Extended Art Watermarked Card","target":3,"had":4,"slots":["C-07","C-08","C-09"],"img":"https://cards.scryfall.io/small/front/1/a/1ad53db3-57e2-416d-907d-a71f63009c06.jpg?1790137376","img_lg":"https://cards.scryfall.io/normal/front/1/a/1ad53db3-57e2-416d-907d-a71f63009c06.jpg?1790137376"},
+{"line":"16","name":"Karn, Gilded Guardian","num":"0272","finish":"Normal","treatment":"Watermarked Card","target":3,"had":4,"slots":["C-10","C-11","C-12"],"img":"https://cards.scryfall.io/small/front/3/a/3abcae65-5b21-4c98-adad-34b8bc76ea3a.jpg?1789014541","img_lg":"https://cards.scryfall.io/normal/front/3/a/3abcae65-5b21-4c98-adad-34b8bc76ea3a.jpg?1789014541"},
+{"line":"17","name":"Traxos, Academy Guardian","num":"0222","finish":"Foil","treatment":"Watermarked Card","target":3,"had":4,"slots":["C-13","C-14","C-15"],"img":"https://cards.scryfall.io/small/front/a/3/a349800f-b634-4e74-a9d9-185df37ad909.jpg?1789568451","img_lg":"https://cards.scryfall.io/normal/front/a/3/a349800f-b634-4e74-a9d9-185df37ad909.jpg?1789568451"},
+{"line":"18","name":"Cruel Calculations","num":"0026","finish":"Foil","treatment":"","target":2,"had":3,"slots":["C-16","C-17"],"img":"https://cards.scryfall.io/small/front/f/7/f76c4d8e-3e1f-4264-99af-1b8adb9a06be.jpg?1789127482","img_lg":"https://cards.scryfall.io/normal/front/f/7/f76c4d8e-3e1f-4264-99af-1b8adb9a06be.jpg?1789127482"},
+{"line":"19","name":"Diviner of Victory // Unwind History","num":"0028","finish":"Normal","treatment":"Prepare Card","target":2,"had":3,"slots":["C-18","C-19"],"img":"https://cards.scryfall.io/small/front/0/8/0853bb80-8664-432a-8457-600139fd96d5.jpg?1788878145","img_lg":"https://cards.scryfall.io/normal/front/0/8/0853bb80-8664-432a-8457-600139fd96d5.jpg?1788878145"},
+{"line":"20","name":"Germinate Recruits","num":"0334","finish":"Normal","treatment":"Borderless Showcase Card","target":2,"had":3,"slots":["C-20","C-21"],"img":"https://cards.scryfall.io/small/front/d/c/dcb1b131-fee7-455f-a6e7-b94471288ed7.jpg?1790135930","img_lg":"https://cards.scryfall.io/normal/front/d/c/dcb1b131-fee7-455f-a6e7-b94471288ed7.jpg?1790135930"},
+{"line":"21","name":"Gideon's Memorial","num":"0198","finish":"Foil","treatment":"","target":2,"had":3,"slots":["C-22","C-23"],"img":"https://cards.scryfall.io/small/front/7/6/768c0e64-9907-417a-a763-c836fdf36883.jpg?1789127685","img_lg":"https://cards.scryfall.io/normal/front/7/6/768c0e64-9907-417a-a763-c836fdf36883.jpg?1789127685"},
+{"line":"22","name":"Lyra, Tolarian Archangel","num":"0217","finish":"Foil","treatment":"Watermarked Card","target":2,"had":3,"slots":["C-24","C-25"],"img":"https://cards.scryfall.io/small/front/a/5/a5183681-447b-4023-91f7-00e9338f4417.jpg?1789128032","img_lg":"https://cards.scryfall.io/normal/front/a/5/a5183681-447b-4023-91f7-00e9338f4417.jpg?1789128032"},
+{"line":"23","name":"Lyra, Tolarian Archangel","num":"0217","finish":"Normal","treatment":"Watermarked Card","target":2,"had":3,"slots":["D-01","D-02"],"img":"https://cards.scryfall.io/small/front/a/5/a5183681-447b-4023-91f7-00e9338f4417.jpg?1789128032","img_lg":"https://cards.scryfall.io/normal/front/a/5/a5183681-447b-4023-91f7-00e9338f4417.jpg?1789128032"},
+{"line":"24","name":"Multiply by Zero","num":"0058","finish":"Normal","treatment":"","target":2,"had":3,"slots":["D-03","D-04"],"img":"https://cards.scryfall.io/small/front/9/0/90d684a4-9639-4792-8760-2011a7a85370.jpg?1789644823","img_lg":"https://cards.scryfall.io/normal/front/9/0/90d684a4-9639-4792-8760-2011a7a85370.jpg?1789644823"},
+{"line":"25","name":"Pyre Rhymer // Molten Tide","num":"0091","finish":"Foil","treatment":"Prepare Card","target":2,"had":3,"slots":["D-05","D-06"],"img":"https://cards.scryfall.io/small/front/2/b/2b0ebea0-86de-4da4-9fe8-dacc1e75c161.jpg?1789470850","img_lg":"https://cards.scryfall.io/normal/front/2/b/2b0ebea0-86de-4da4-9fe8-dacc1e75c161.jpg?1789470850"},
+{"line":"26","name":"Pyre Rhymer // Molten Tide","num":"0429","finish":"Normal","treatment":"Prepare Extended Art Card","target":2,"had":3,"slots":["D-07","D-08"],"img":"https://cards.scryfall.io/small/front/5/1/5111c3cd-ccfb-4ed6-9311-741f9d1dc524.jpg?1790137348","img_lg":"https://cards.scryfall.io/normal/front/5/1/5111c3cd-ccfb-4ed6-9311-741f9d1dc524.jpg?1790137348"},
+{"line":"27","name":"Recursive Recruitment","num":"0147","finish":"Foil","treatment":"","target":2,"had":3,"slots":["D-09","D-10"],"img":"https://cards.scryfall.io/small/front/6/8/68fddb6a-86d4-4ebb-907d-fdcaadebc4b3.jpg?1789556898","img_lg":"https://cards.scryfall.io/normal/front/6/8/68fddb6a-86d4-4ebb-907d-fdcaadebc4b3.jpg?1789556898"},
+{"line":"28","name":"Solitary Cell","num":"0149","finish":"Foil","treatment":"","target":2,"had":3,"slots":["D-11","D-12"],"img":"https://cards.scryfall.io/small/front/5/1/5142bbb6-194c-4b12-b11a-1a21c9fe81a6.jpg?1790558834","img_lg":"https://cards.scryfall.io/normal/front/5/1/5142bbb6-194c-4b12-b11a-1a21c9fe81a6.jpg?1790558834"},
+{"line":"29","name":"Tetsuko Umezawa, Fugitive","num":"0221","finish":"Normal","treatment":"","target":2,"had":3,"slots":["D-13","D-14"],"img":"https://cards.scryfall.io/small/front/3/9/3983d71e-3c23-4b36-b331-08e0707d8245.jpg?1789127702","img_lg":"https://cards.scryfall.io/normal/front/3/9/3983d71e-3c23-4b36-b331-08e0707d8245.jpg?1789127702"},
+{"line":"30","name":"Vindictive Triumph","num":"0162","finish":"Normal","treatment":"","target":2,"had":3,"slots":["D-15","D-16"],"img":"https://cards.scryfall.io/small/front/a/8/a803dbe7-153a-4e92-ad4d-c2babebe003d.jpg?1790558815","img_lg":"https://cards.scryfall.io/normal/front/a/8/a803dbe7-153a-4e92-ad4d-c2babebe003d.jpg?1790558815"},
+{"line":"31","name":"Way of the Pyromancer","num":"0254","finish":"Normal","treatment":"","target":2,"had":3,"slots":["D-17","D-18"],"img":"https://cards.scryfall.io/small/front/c/1/c1a00020-7c14-4503-a057-5763704bb83e.jpg?1788878311","img_lg":"https://cards.scryfall.io/normal/front/c/1/c1a00020-7c14-4503-a057-5763704bb83e.jpg?1788878311"},
+{"line":"32","name":"Codie, Ravenous Codex","num":"0431","finish":"Foil","treatment":"Extended Art Watermarked Card","target":1,"had":2,"slots":["D-19"],"img":"https://cards.scryfall.io/small/front/1/a/1ad53db3-57e2-416d-907d-a71f63009c06.jpg?1790137376","img_lg":"https://cards.scryfall.io/normal/front/1/a/1ad53db3-57e2-416d-907d-a71f63009c06.jpg?1790137376"},
+{"line":"33","name":"Cruel Calculations","num":"0026","finish":"Normal","treatment":"","target":1,"had":2,"slots":["D-20"],"img":"https://cards.scryfall.io/small/front/f/7/f76c4d8e-3e1f-4264-99af-1b8adb9a06be.jpg?1789127482","img_lg":"https://cards.scryfall.io/normal/front/f/7/f76c4d8e-3e1f-4264-99af-1b8adb9a06be.jpg?1789127482"},
+{"line":"34","name":"Extrapolate the Impossible","num":"0364","finish":"Normal","treatment":"Borderless Card","target":1,"had":2,"slots":["D-21"],"img":"https://cards.scryfall.io/small/front/a/2/a20f408a-87b2-4ee3-a1b1-520b38f54d9e.jpg?1790136365","img_lg":"https://cards.scryfall.io/normal/front/a/2/a20f408a-87b2-4ee3-a1b1-520b38f54d9e.jpg?1790136365"},
+{"line":"35","name":"Face Yourself","num":"0083","finish":"Foil","treatment":"","target":1,"had":2,"slots":["D-22"],"img":"https://cards.scryfall.io/small/front/3/c/3ccf8f64-19bd-4fdf-b70a-30a042bacf2f.jpg?1789127528","img_lg":"https://cards.scryfall.io/normal/front/3/c/3ccf8f64-19bd-4fdf-b70a-30a042bacf2f.jpg?1789127528"},
+{"line":"36","name":"Ferocity of the Hunt","num":"0134","finish":"Foil","treatment":"","target":1,"had":2,"slots":["D-23"],"img":"https://cards.scryfall.io/small/front/a/9/a9793ce9-5a0b-41fe-b9ad-02f6f7da2481.jpg?1789644856","img_lg":"https://cards.scryfall.io/normal/front/a/9/a9793ce9-5a0b-41fe-b9ad-02f6f7da2481.jpg?1789644856"},
+{"line":"37","name":"Formidable Commons","num":"0178","finish":"Foil","treatment":"","target":1,"had":2,"slots":["D-24"],"img":"https://cards.scryfall.io/small/front/e/6/e6ca6c3e-f145-42d6-8a17-90770c15afaf.jpg?1789556960","img_lg":"https://cards.scryfall.io/normal/front/e/6/e6ca6c3e-f145-42d6-8a17-90770c15afaf.jpg?1789556960"},
+{"line":"38","name":"Germinate Recruits","num":"0009","finish":"Foil","treatment":"","target":1,"had":2,"slots":["D-25"],"img":"https://cards.scryfall.io/small/front/1/b/1b5d7d19-b32a-4786-ae9a-00da5e6658ad.jpg?1789644810","img_lg":"https://cards.scryfall.io/normal/front/1/b/1b5d7d19-b32a-4786-ae9a-00da5e6658ad.jpg?1789644810"}];
+var EXPORT_TIME = "11:26 AM";
+var KEY = "gg_rf_tcg01_v1";
+var DIVS = ["A","B","C","D"];
+var BY = {};
+RF.forEach(function(r){ BY[r.line] = r; });
+var ORDER = RF.slice().sort(function(a,b){
+  return (parseInt(a.num,10) - parseInt(b.num,10)) ||
+    ((a.finish === "Foil" ? 1 : 0) - (b.finish === "Foil" ? 1 : 0)) ||
+    a.line.localeCompare(b.line);
+});
+var S = {pulled:{}, tab:"pull", filter:"all"};
+var saveOk = null, savedAt = null;
+
+var $ = function(s){ return document.querySelector(s); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];}); }
+function isFoil(r){ return r.finish === "Foil"; }
+function treatText(r){ return r.treatment ? r.treatment : "No special treatment"; }
+function finishBadge(r){ return isFoil(r) ? '<span class="finish fo">FOIL</span>' : '<span class="finish nf">NORMAL</span>'; }
+
+/* ---------- slot text helpers ---------- */
+function rng(a){ return !a.length ? "" : (a.length === 1 ? a[0] : a[0] + " to " + a[a.length-1]); }
+function listSlots(a){
+  if(a.length <= 2) return a.join(", ");
+  var g = {}, keys = [];
+  a.forEach(function(s){ var k = s.charAt(0); if(!g[k]){ g[k] = []; keys.push(k); } g[k].push(s); });
+  return keys.map(function(k){ return rng(g[k]); }).join(", ");
+}
+function groups(r){
+  var g = [], cur = null;
+  r.slots.forEach(function(s){ var k = s.charAt(0); if(!cur || cur.d !== k){ cur = {d:k, slots:[]}; g.push(cur); } cur.slots.push(s); });
+  return g;
+}
+function destText(r){
+  var g = groups(r);
+  if(g.length === 1) return "→ TCG-01 · " + g[0].d + " · " + rng(g[0].slots);
+  return "→ TCG-01 · " + g.map(function(x){ return x.slots.length + " to " + x.d + " (" + rng(x.slots) + ")"; }).join(" · ");
+}
+function actualOf(r){ var a = S.pulled[r.line]; return (a === undefined) ? null : a; }
+function stateOf(r){
+  var a = actualOf(r);
+  if(a === null) return "open";
+  if(a === r.target) return "full";
+  return a === 0 ? "zero" : "short";
+}
+/* pulled copies take the earliest slots in workbook order */
+function fileSlots(r){ var a = actualOf(r); return a === null ? [] : r.slots.slice(0, a); }
+function gapSlots(r){ var a = actualOf(r); return a === null ? [] : r.slots.slice(a); }
+function outcomeText(r){
+  var st = stateOf(r);
+  if(st === "short") return "Short " + (r.target - actualOf(r)) + ". File " + listSlots(fileSlots(r)) + ". Leave " + listSlots(gapSlots(r)) + " empty.";
+  if(st === "zero") return "None pulled. Leave " + listSlots(r.slots) + " empty.";
+  return "";
+}
+
+/* ---------- saving (synchronous, verified by read-back) ---------- */
+function loadState(){
+  var raw = null;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ return; }
+  if(!raw) return;
+  var o; try{ o = JSON.parse(raw); }catch(e){ return; }
+  if(!o || typeof o !== "object" || o.v !== 1) return;
+  var p = {};
+  if(o.pulled && typeof o.pulled === "object"){
+    Object.keys(o.pulled).forEach(function(k){
+      var r = BY[k], n = o.pulled[k];
+      if(r && typeof n === "number" && isFinite(n) && Math.floor(n) === n && n >= 0 && n <= r.target) p[k] = n;
+    });
+  }
+  S.pulled = p;
+  if(["pull","file","guide"].indexOf(o.tab) >= 0) S.tab = o.tab;
+  if(["all","open","short"].indexOf(o.filter) >= 0) S.filter = o.filter;
+  if(typeof o.savedAt === "string"){ var d = new Date(o.savedAt); if(!isNaN(d)) savedAt = d; }
+}
+function save(){
+  var o = {v:1, pulled:S.pulled, tab:S.tab, filter:S.filter, savedAt:new Date().toISOString()};
+  var s = JSON.stringify(o), ok = false;
+  try{ localStorage.setItem(KEY, s); ok = (localStorage.getItem(KEY) === s); }catch(e){ ok = false; }
+  saveOk = ok;
+  if(ok) savedAt = new Date(o.savedAt);
+  showSave();
+}
+var NOT_SAVED = "NOT SAVED: this browser is blocking storage. Do not rely on this screen.";
+var NOTICE = "Checking a row records the physical pull only. It does not change ShadowPOS, any listing or any order.";
+function showSave(){
+  var el = $("#saveState"), nb = $("#notice");
+  if(saveOk === false){
+    el.setAttribute("data-ok","0"); el.textContent = NOT_SAVED;
+    nb.className = "banner err"; nb.textContent = NOT_SAVED;
+    return;
+  }
+  el.setAttribute("data-ok","1");
+  nb.className = "banner info"; nb.textContent = NOTICE;
+  el.textContent = savedAt
+    ? "Saved on this iPad · " + savedAt.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})
+    : "Progress saves on this iPad as you go";
+}
+
+/* ---------- tab 1: pull list ---------- */
+function rowHtml(r){
+  var g = groups(r), split = g.length > 1;
+  var btns = "";
+  for(var k = 0; k <= r.target; k++){
+    var kind = k === r.target ? "full" : (k === 0 ? "zero" : "short");
+    btns += '<button class="cnt' + (k === r.target ? " max" : "") + '" data-count="' + k + '" data-kind="' + kind + '" aria-pressed="false">' + k + (k === r.target ? " ✓" : "") + '</button>';
+  }
+  return '<div class="th"><img class="thumb" src="' + esc(r.img) + '" loading="lazy" alt=""></div>' +
+    '<div class="num">#' + esc(r.num) + '</div>' +
+    '<div class="info">' +
+      '<div class="name">' + esc(r.name) + '</div>' +
+      '<div class="meta">' + finishBadge(r) + ' <span class="treat">' + esc(treatText(r)) + '</span> · Near Mint · <span class="lang">check language</span></div>' +
+      '<div class="dest">' + (split ? '<span class="split">SPLIT</span>' : '') + esc(destText(r)) + '</div>' +
+      '<div class="had">ShadowPOS had ' + r.had + ' at the ' + esc(EXPORT_TIME) + ' export · pulling ' + r.target + ' leaves ' + (r.had - r.target) + '</div>' +
+      '<div class="outcome"></div>' +
+    '</div>' +
+    '<div class="target"><small>Target</small><b>' + r.target + '</b></div>' +
+    '<div class="ctl"><div class="lbl">Actually pulled</div><div class="cnts">' + btns + '</div></div>';
+}
+function buildPull(){
+  var list = $("#pullList");
+  list.innerHTML = "";
+  ORDER.forEach(function(r){
+    var row = document.createElement("div");
+    row.className = "row";
+    row.setAttribute("data-line", r.line);
+    row.setAttribute("data-num", r.num);
+    row.setAttribute("data-finish", r.finish);
+    row.setAttribute("data-target", r.target);
+    row.innerHTML = rowHtml(r);
+    var im = row.querySelector("img.thumb");
+    im.onerror = function(){ thumbFail(im); };
+    list.appendChild(row);
+  });
+  ORDER.forEach(function(r){ updateRow(r); });
+}
+function thumbFail(im){
+  var ph = document.createElement("div");
+  ph.className = "thumb ph"; ph.textContent = "No image";
+  if(im.className.indexOf("sm") >= 0) ph.style.cssText = "width:36px;height:50px";
+  im.parentNode.replaceChild(ph, im);
+}
+function rowEl(line){ return document.querySelector('#pullList .row[data-line="' + line + '"]'); }
+function updateRow(r){
+  var row = rowEl(r.line), a = actualOf(r), st = stateOf(r);
+  row.setAttribute("data-state", st);
+  row.setAttribute("data-actual", a === null ? "" : String(a));
+  Array.prototype.forEach.call(row.querySelectorAll("button.cnt"), function(b){
+    var on = a !== null && parseInt(b.getAttribute("data-count"),10) === a;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  row.querySelector(".outcome").textContent = outcomeText(r);
+}
+function applyFilter(){
+  var shown = 0;
+  Array.prototype.forEach.call(document.querySelectorAll("#filters .chip"), function(c){
+    c.classList.toggle("on", c.getAttribute("data-filter") === S.filter);
+  });
+  ORDER.forEach(function(r){
+    var st = stateOf(r), show = S.filter === "all" || (S.filter === "open" && st === "open") || (S.filter === "short" && (st === "short" || st === "zero"));
+    rowEl(r.line).hidden = !show;
+    if(show) shown++;
+  });
+  $("#filterEmpty").hidden = shown > 0;
+}
+
+/* ---------- tab 2: filing map ---------- */
+var PLAN_OK = true;
+function planCheck(){
+  var variants = RF.length, copies = 0, per = {A:0,B:0,C:0,D:0}, seen = {}, ok = true;
+  RF.forEach(function(r){
+    copies += r.target;
+    if(r.slots.length !== r.target) ok = false;
+    r.slots.forEach(function(s){
+      if(seen[s]) ok = false; seen[s] = 1;
+      if(per[s.charAt(0)] === undefined) ok = false; else per[s.charAt(0)]++;
+    });
+  });
+  DIVS.forEach(function(d){ for(var i = 1; i <= 25; i++){ if(!seen[d + "-" + (i < 10 ? "0" : "") + i]) ok = false; } });
+  if(Object.keys(seen).length !== 100) ok = false;
+  if(variants !== 38 || copies !== 100 || per.A !== 25 || per.B !== 25 || per.C !== 25 || per.D !== 25) ok = false;
+  PLAN_OK = ok;
+  var el = $("#planCheck");
+  el.setAttribute("data-ok", ok ? "1" : "0");
+  el.textContent = "Plan check: " + variants + " variants · " + copies + " copies · A " + per.A + " · B " + per.B + " · C " + per.C + " · D " + per.D;
+  $("#planBanner").classList.toggle("show", !ok);
+}
+var SLOTLINE = {};
+function splitNote(r, d){
+  var g = groups(r); if(g.length < 2) return "";
+  var i = 0; while(g[i].d !== d) i++;
+  var n = g[i].slots.length;
+  if(i === 0) return n + " of " + r.target + " here · the other " + (r.target - n) + " start divider " + g[1].d;
+  var prev = []; for(var j = 0; j < i; j++) prev = prev.concat(g[j].slots);
+  return n + " of " + r.target + " here · the first " + prev.length + " " + (prev.length === 1 ? "is " + prev[0] : "are " + prev.join(" and "));
+}
+function buildFile(){
+  var jumps = $("#jumps"), wrap = $("#divs");
+  jumps.innerHTML = ""; wrap.innerHTML = "";
+  RF.forEach(function(r){ r.slots.forEach(function(s){ SLOTLINE[s] = r.line; }); });
+  DIVS.forEach(function(d){
+    var j = document.createElement("button");
+    j.className = "jump"; j.setAttribute("data-jump", d);
+    j.innerHTML = '<span class="L">' + d + '</span><span class="pill" id="jc' + d + '">0/25</span>';
+    jumps.appendChild(j);
+
+    var sec = document.createElement("section");
+    sec.className = "div"; sec.setAttribute("data-div", d); sec.id = "div" + d;
+    var cells = "";
+    for(var i = 1; i <= 25; i++){
+      var id = d + "-" + (i < 10 ? "0" : "") + i;
+      cells += '<div class="slot" data-slot="' + id + '" data-line="' + (SLOTLINE[id] || "") + '" data-state="pending">' + id.slice(2) + '</div>';
+    }
+    var runs = "";
+    RF.forEach(function(r){
+      var mine = r.slots.filter(function(s){ return s.charAt(0) === d; });
+      if(!mine.length) return;
+      var sn = splitNote(r, d);
+      runs += '<div class="run" data-line="' + r.line + '" data-div="' + d + '" data-planned="' + mine.length + '" data-file="">' +
+        '<div class="rg">' + esc(rng(mine)) + '<small>' + mine.length + (mine.length === 1 ? " copy" : " copies") + '</small></div>' +
+        '<div class="th"><img class="thumb sm" src="' + esc(r.img) + '" loading="lazy" alt=""></div>' +
+        '<div><div class="rn"><span class="n">#' + esc(r.num) + '</span>' + esc(r.name) + '</div>' +
+          '<div class="rm">' + (sn ? '<span class="split">SPLIT</span>' : '') + finishBadge(r) + ' ' + esc(treatText(r)) + (sn ? ' · <b>' + esc(sn) + '</b>' : '') + '</div></div>' +
+        '<div class="rs"></div></div>';
+    });
+    sec.innerHTML = '<div class="dh"><span class="L">' + d + '</span><h3>Divider ' + d + '</h3><span class="dc" id="dc' + d + '"></span></div>' +
+      '<div class="slots">' + cells + '</div>' + runs;
+    wrap.appendChild(sec);
+  });
+  Array.prototype.forEach.call(wrap.querySelectorAll("img.thumb"), function(im){
+    im.onerror = function(){ thumbFail(im); };
+  });
+}
+function updateFile(){
+  var cnt = {};
+  DIVS.forEach(function(d){ cnt[d] = {file:0, gap:0, pending:0}; });
+  RF.forEach(function(r){
+    var a = actualOf(r);
+    r.slots.forEach(function(s, i){
+      var st = a === null ? "pending" : (i < a ? "file" : "gap");
+      cnt[s.charAt(0)][st]++;
+      document.querySelector('.slot[data-slot="' + s + '"]').setAttribute("data-state", st);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".run"), function(el){
+    var r = BY[el.getAttribute("data-line")], d = el.getAttribute("data-div"), a = actualOf(r);
+    var mine = r.slots.filter(function(s){ return s.charAt(0) === d; });
+    var fs = fileSlots(r), files = mine.filter(function(s){ return fs.indexOf(s) >= 0; });
+    var gaps = mine.filter(function(s){ return fs.indexOf(s) < 0; });
+    var txt, st;
+    if(a === null){ txt = "Not pulled yet"; st = "pending"; el.setAttribute("data-file",""); }
+    else {
+      el.setAttribute("data-file", String(files.length));
+      if(!gaps.length){ txt = "File " + files.length; st = "file"; }
+      else if(!files.length){ txt = (a === 0 ? "None pulled" : "None for this divider") + " · leave " + listSlots(gaps) + " empty"; st = "zero"; }
+      else { txt = "File " + files.length + " · leave " + listSlots(gaps) + " empty"; st = "short"; }
+    }
+    el.setAttribute("data-status", st);
+    el.querySelector(".rs").textContent = txt;
+  });
+  DIVS.forEach(function(d){
+    var c = cnt[d];
+    $("#dc" + d).innerHTML = "<b>25</b> planned · <b>" + c.file + "</b> to file · <b>" + c.gap + "</b> short · <b>" + c.pending + "</b> not pulled yet";
+    $("#jc" + d).textContent = c.file + "/25";
+  });
+}
+
+/* ---------- tab 3: confirmed list ---------- */
+function subtractLines(){
+  var out = [];
+  ORDER.forEach(function(r){
+    var a = actualOf(r);
+    if(a !== null && a >= 1) out.push({r:r, a:a, text: r.name + " (" + r.num + ") · " + r.finish + " · Near Mint · subtract " + a});
+  });
+  return out;
+}
+function updateGuide(){
+  var L = subtractLines(), copies = L.reduce(function(n,x){ return n + x.a; }, 0);
+  $("#confHead").textContent = "Confirmed so far: " + copies + (copies === 1 ? " copy" : " copies") + " in " + L.length + (L.length === 1 ? " variant" : " variants");
+  $("#subtractList").innerHTML = L.map(function(x){
+    return '<li data-line="' + x.r.line + '" data-qty="' + x.a + '">' + esc(x.r.name) + " (" + esc(x.r.num) + ") · " + esc(x.r.finish) + " · Near Mint · <b>subtract " + x.a + "</b></li>";
+  }).join("");
+  $("#subtractEmpty").hidden = L.length > 0;
+  $("#copyList").disabled = !L.length;
+}
+
+/* ---------- totals ---------- */
+function stats(){
+  var o = {pulled:0, short:0, left:0, rows:0};
+  RF.forEach(function(r){
+    var a = actualOf(r);
+    if(a === null) o.left += r.target; else { o.rows++; o.pulled += a; o.short += r.target - a; }
+  });
+  return o;
+}
+function updateTotals(){
+  var s = stats(), pct = Math.round((s.pulled + s.short) / 100 * 100);
+  $("#stPulled").textContent = s.pulled;
+  $("#stShort").textContent = s.short;
+  $("#stLeft").textContent = s.left;
+  $("#stBar").style.width = pct + "%";
+  $("#stPct").textContent = pct + "%";
+  $("#cntPull").textContent = s.rows + "/38";
+  $("#cntFile").textContent = s.pulled + "/100";
+  document.querySelector('.tab[data-tab="pull"]').classList.toggle("done", s.rows === 38);
+  var open = 0, sh = 0;
+  RF.forEach(function(r){ var st = stateOf(r); if(st === "open") open++; else if(st !== "full") sh++; });
+  $("#fOpen").textContent = open; $("#fShort").textContent = sh;
+  $("#summary").innerHTML = '<b id="stRows">' + s.rows + '</b> of 38 rows recorded · <b>' + s.pulled + '</b> pulled · <span class="m">' + s.short + ' short</span> · ' + s.left + ' left';
+  var nb = $("#nextOpen");
+  if(s.rows === 38){ nb.disabled = true; nb.textContent = "All 38 rows recorded"; }
+  else { nb.disabled = false; nb.textContent = "Next open row ↓"; }
+}
+function refreshAll(){
+  ORDER.forEach(function(r){ updateRow(r); });
+  applyFilter(); updateFile(); updateGuide(); updateTotals(); setTab(S.tab, true);
+}
+
+/* ---------- tabs ---------- */
+function setTab(t, noSave){
+  S.tab = t;
+  document.body.setAttribute("data-tab", t);
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs .tab"), function(el){
+    el.classList.toggle("active", el.getAttribute("data-tab") === t);
+  });
+  if(!noSave) save();
+}
+function goTab(t){ setTab(t); if(t === "pull") applyFilter(); $("#main").scrollTop = 0; }
+
+/* ---------- events ---------- */
+$("#tabs").addEventListener("click", function(e){
+  var t = e.target.closest(".tab"); if(t) goTab(t.getAttribute("data-tab"));
+});
+$("#filters").addEventListener("click", function(e){
+  var c = e.target.closest(".chip"); if(!c) return;
+  S.filter = c.getAttribute("data-filter"); applyFilter(); save();
+});
+$("#pullList").addEventListener("click", function(e){
+  var b = e.target.closest("button.cnt");
+  var row = e.target.closest(".row"); if(!row) return;
+  var r = BY[row.getAttribute("data-line")];
+  if(b){
+    var k = parseInt(b.getAttribute("data-count"), 10);
+    if(actualOf(r) === k) delete S.pulled[r.line]; else S.pulled[r.line] = k;
+    /* no applyFilter() here on purpose: rows never move under the finger. The filter
+       re-applies when a filter chip is tapped or the Pull tab is opened again. */
+    save(); updateRow(r); updateFile(); updateGuide(); updateTotals();
+    return;
+  }
+  var th = e.target.closest("img.thumb");
+  if(th) openZoom(r.img_lg, "#" + r.num + " " + r.name + " · " + r.finish + " · " + treatText(r), false);
+});
+$("#divs").addEventListener("click", function(e){
+  var th = e.target.closest("img.thumb"); if(!th) return;
+  var r = BY[th.closest(".run").getAttribute("data-line")];
+  openZoom(r.img_lg, "#" + r.num + " " + r.name + " · " + r.finish + " · " + treatText(r), false);
+});
+$("#jumps").addEventListener("click", function(e){
+  var j = e.target.closest(".jump"); if(!j) return;
+  $("#div" + j.getAttribute("data-jump")).scrollIntoView({block:"start", behavior:"smooth"});
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(b){
+  b.addEventListener("click", function(){ goTab(b.getAttribute("data-go")); });
+});
+Array.prototype.forEach.call(document.querySelectorAll("details.orig img"), function(im){
+  im.addEventListener("click", function(){ openZoom(im.getAttribute("src"), im.getAttribute("data-cap"), true); });
+});
+var flashT;
+$("#nextOpen").addEventListener("click", function(){
+  var r = null;
+  for(var i = 0; i < ORDER.length; i++){ if(stateOf(ORDER[i]) === "open"){ r = ORDER[i]; break; } }
+  if(!r) return;
+  var row = rowEl(r.line);
+  if(row.hidden){ S.filter = "all"; applyFilter(); save(); }
+  row.scrollIntoView({block:"center", behavior:"smooth"});
+  Array.prototype.forEach.call(document.querySelectorAll(".row.flash"), function(x){ x.classList.remove("flash"); });
+  row.classList.add("flash");
+  clearTimeout(flashT); flashT = setTimeout(function(){ row.classList.remove("flash"); }, 1600);
+});
+
+/* zoom */
+function openZoom(src, cap, wide){
+  var im = $("#zoomImg");
+  im.className = wide ? "wide" : "";
+  im.onerror = function(){ im.removeAttribute("src"); };
+  im.src = src;
+  $("#zoomCap").textContent = cap;
+  $("#zoomOv").classList.add("show");
+}
+$("#zoomOv").addEventListener("click", function(){ $("#zoomOv").classList.remove("show"); });
+
+/* copy list */
+var toastT;
+function toast(msg, err){
+  var t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.className = "toast"; }, 3000);
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;-webkit-user-select:text;user-select:text";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ ta.setSelectionRange(0, text.length); }catch(e){}
+  var ok = false; try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+$("#copyList").addEventListener("click", function(){
+  var L = subtractLines(); if(!L.length) return;
+  var text = L.map(function(x){ return x.text; }).join("\n");
+  var done = function(){ toast("Copied " + L.length + (L.length === 1 ? " line" : " lines")); };
+  var fail = function(){ if(fallbackCopy(text)) done(); else toast("Could not copy on this browser", true); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fail);
+  } else fail();
+});
+
+/* reset */
+$("#resetBtn").addEventListener("click", function(){ $("#resetOv").classList.add("show"); });
+$("#resetCancel").addEventListener("click", function(){ $("#resetOv").classList.remove("show"); });
+$("#resetConfirm").addEventListener("click", function(){
+  S.pulled = {}; S.filter = "all";
+  save(); $("#resetOv").classList.remove("show");
+  refreshAll(); toast("Checklist cleared");
+});
+
+/* Every change is saved the moment it is made, so nothing is written on the way out
+   (a stale copy of this page must never overwrite newer counts). When the page comes
+   back to the front it re-reads instead: newer saved counts win; if storage was emptied
+   while the page stayed open, the counts on screen are written back. */
+function adoptSaved(){
+  var keepTab = S.tab, keepFilter = S.filter;
+  S = {pulled:{}, tab:keepTab, filter:keepFilter};
+  loadState();
+  S.tab = keepTab; S.filter = keepFilter;
+  refreshAll(); showSave();
+}
+function resync(){
+  if(saveOk === false) return;                 /* storage is blocked: the screen is all there is */
+  var raw = null, o = null;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ return; }
+  if(raw){ try{ o = JSON.parse(raw); }catch(e){ o = null; } }
+  if(!o || typeof o !== "object" || o.v !== 1){
+    if(Object.keys(S.pulled).length) save();   /* storage lost or unreadable: put our counts back */
+    return;
+  }
+  var theirs = (typeof o.savedAt === "string") ? new Date(o.savedAt) : null;
+  if(theirs && !isNaN(theirs) && (!savedAt || theirs.getTime() > savedAt.getTime())) adoptSaved();
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") resync(); });
+window.addEventListener("pageshow", function(e){ if(e.persisted) resync(); });
+window.addEventListener("storage", function(e){
+  if(e.key !== KEY && e.key !== null) return;  /* null key = storage was cleared */
+  if(saveOk === false) return;
+  var gone = false;
+  try{ gone = localStorage.getItem(KEY) === null; }catch(err){ return; }
+  if(gone){ if(Object.keys(S.pulled).length) save(); return; }   /* cleared elsewhere: put our counts back */
+  adoptSaved();
+});
+
+/* ---------- boot ---------- */
+loadState();
+planCheck();
+buildPull();
+buildFile();
+refreshAll();
+showSave();
+</script>
+</body>
+</html>
