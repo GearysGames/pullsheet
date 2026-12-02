@@ -90,7 +90,8 @@
     border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle;letter-spacing:.5px}
   .name .pn{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#0d1733;
     border:1px solid var(--accent);border-radius:6px;padding:1px 8px;margin-right:8px;vertical-align:1px}
-  .meta{font-size:14px;color:#c6d0e6;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* v5.8: the detail line wraps (it was one line cut with an ellipsis), so cond and the cart code always show */
+  .meta{font-size:14px;color:#c6d0e6;font-weight:600;margin-top:3px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
   .meta .sc{color:#eaf1ff;font-weight:800;letter-spacing:.4px}
   .meta i{color:#c7d2e8;font-style:italic}
   .rar{display:inline-block;font-weight:800;font-size:11px;border:1px solid #4a5a85;border-radius:4px;padding:0 5px;margin:0 1px;vertical-align:1px}
@@ -256,7 +257,13 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.7 · 2026-12-02)
+   Geary's Games: interactive pull sheet  (v5.8 · 2026-12-02)
+   - v5.8 (2026-12-02): each tile's detail line (set, condition, cart) wraps
+     instead of being cut with an ellipsis (Ryan: two rarities of one
+     Yu-Gi-Oh card read the same). The generator now prints the Yu-Gi-Oh
+     rarity in cond; the one-line cut hid it on long set names, hid the
+     cart code in landscape and hid cond entirely in portrait. One CSS
+     rule; cond parts and "Cart" plus its first code stay whole when wrapping.
    - v5.7 (2026-12-02): footer link to the one-time Reality Fracture → TCG-01
      transfer checklist (rf-tcg01.html), with a confirm when pull progress
      would be lost. Pull sheet data, sorting, submit and auto-refresh are unchanged.
@@ -691,9 +698,10 @@ function rowEl(c){
   const yr = yearOf(c);
   if(c.set || c.setcode) bits.push(`${c.setcode?`<span class="sc">${esc(c.setcode)}</span> `:""}<i>${esc(c.set||"")}</i>${yr?` <span class="yr">(${esc(yr)})</span>`:""}`);
   /* v5.4: the source call-out is the big badge beside the Pull button (tag s-MP / s-CT / s-WEB / s-CT-ZERO) */
-  if(c.cond) bits.push(esc(c.cond));
+  /* v5.8: the line wraps now; keep each part of cond whole ("Near Mint", "Secret Rare") and "Cart" with its first code */
+  if(c.cond) bits.push(esc(c.cond).replace(/ /g,"&nbsp;").replace(/,&nbsp;/g,", "));
   const rar = rarityHtml(c); if(rar) bits.push(rar);
-  bits.push("Cart "+esc(c.order||"?"));
+  bits.push("Cart&nbsp;"+esc(c.order||"?"));
   const prog = (q>1 && (m>0 || p>0))
     ? `<div class="pm">${p?`<span class="pp">${p} pulled</span>`:""}${p&&m?" · ":""}${m?`<span class="mm">${m} missing</span>`:""}${(p+m<q)?` · ${q-p-m} left`:""}</div>` : "";
   const pullLabel = q===1 ? (p?"✓ Pulled":"Pull") : (p>=q-m && p>0 ? `✓ Pull ${p}/${q}` : `Pull ${p}/${q}`);
