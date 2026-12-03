@@ -98,7 +98,7 @@
   .yr{color:#7f8db0}
   .ctbig{display:inline-block;font-weight:900;font-size:13px;color:#ffb08a;border:2px solid #7d5b3a;
     border-radius:5px;padding:0 6px;letter-spacing:.5px;vertical-align:1px}
-  .rN{color:#cfd6e4} .rU{color:#a8c0d8} .rR{color:#e5c05a} .rM{color:#ef8352} .rS{color:#c79be0}
+  .rN,.rC{color:#cfd6e4} .rU{color:#a8c0d8} .rR{color:#e5c05a} .rM{color:#ef8352} .rS{color:#c79be0}
   .pm{font-size:12px;font-weight:700;margin-top:2px}
   .pm .pp{color:#7ee59b} .pm .mm{color:#ff9d8f}
   .tag{flex:0 0 auto;min-width:66px;text-align:center;font-size:15px;font-weight:900;letter-spacing:.6px;padding:8px 10px;border-radius:9px;
@@ -108,6 +108,10 @@
   .tag.s-CT{background:#1d6b3b;border-color:#46c776;color:#fff}
   .tag.s-WEB{background:#4a5263;border-color:#9aa4b8;color:#fff}
   .tag.s-CT-ZERO{background:#e8621a;border-color:#ffc39e;color:#1a0d05}
+  /* v5.9: TCG = a TCGplayer order (purple), pulled from box TCG-01 by slot */
+  .tag.s-TCG{background:#6a3fb0;border-color:#c9adff;color:#fff}
+  .slot{display:inline-block;margin-right:8px;padding:0 8px;border-radius:6px;background:#c9adff;color:#1d0f33;
+    font-weight:900;letter-spacing:.4px;white-space:nowrap}
   @media (max-width: 900px){ .tag{min-width:54px;font-size:13px;padding:7px 8px} }
 
   .actions{flex:0 0 auto;display:flex;gap:10px}
@@ -257,7 +261,18 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.8 · 2026-12-02)
+   Geary's Games: interactive pull sheet  (v5.9 · 2026-12-03)
+   - v5.9 (2026-12-03): TCGplayer orders (Ryan). Cards with src "TCG" get a
+     purple TCG badge. A box named TCG-<n> (TCG-01) is filed by SLOT, not by
+     set: a slot is the divider letter plus the card's original position
+     behind it (A-03), so that box lists its cards in slot order, one
+     section per divider, with the slot shown big in front of the name.
+     The generator publishes the first slot as "slot" and all of a tile's
+     slots at the end of cond (", Slot A-03" or ", Slots A-03 A-04"); the
+     detail line shows cond without that tail, and "Order" instead of
+     "Cart". Also: a common now shows its rarity badge (the generator
+     publishes "C"; the page only knew "N"). Every other box's order, the
+     data contract and the report are unchanged.
    - v5.8 (2026-12-02): each tile's detail line (set, condition, cart) wraps
      instead of being cut with an ellipsis (Ryan: two rarities of one
      Yu-Gi-Oh card read the same). The generator now prints the Yu-Gi-Oh
@@ -372,7 +387,19 @@ function boxKey(b){
   if(!m) return "ZZ~"+b;
   return m[1].padStart(3," ") + "~" + String(parseInt(m[2]||"0",10)).padStart(3,"0");
 }
-const RARITY_NAMES = {N:"Common",U:"Uncommon",R:"Rare",M:"Mythic",S:"Special"};
+/* v5.9: a TCGplayer box (TCG-01, TCG-02, ...) is filed by slot: divider letter + original position */
+const SLOT_TAIL = /,\s*Slots?\s+((?:[A-Z]-\d{2}\s*)+)$/;
+function isTcgBox(b){ return /^TCG-\d+$/.test(String(b||"")); }
+function slotsOf(c){
+  const m = String(c.cond||"").match(SLOT_TAIL);
+  if(m) return m[1].trim().split(/\s+/);
+  return /^[A-Z]-\d{2}$/.test(String(c.slot||"")) ? [String(c.slot)] : [];
+}
+function slotKey(c){
+  const s = /^[A-Z]-\d{2}$/.test(String(c.slot||"")) ? String(c.slot) : (slotsOf(c)[0] || "");
+  return s ? "0" + s[0] + s.slice(2) : "1";      // "0A03"; a card with no slot ("1") sorts last
+}
+const RARITY_NAMES = {N:"Common",C:"Common",U:"Uncommon",R:"Rare",M:"Mythic",S:"Special"};
 
 const $ = s => document.querySelector(s);
 const tabsEl = $("#tabs"), listEl = $("#list"), bannerEl = $("#banner");
@@ -597,7 +624,20 @@ function render(){
   buildTabs();
   const cards = cardsFor(activeColor);
   listEl.innerHTML = "";
-  if(MODE === "box"){
+  if(MODE === "box" && isTcgBox(activeColor)){
+    /* v5.9: slot order, one section per divider; a card with no slot goes last */
+    const sorted = [...cards].sort((a,b) =>
+      slotKey(a).localeCompare(slotKey(b)) ||
+      String(a.name||"").localeCompare(String(b.name||"")));
+    sorted.forEach((c,i)=>{ c._pn = i+1; });
+    const seen = [];
+    sorted.forEach(c => {
+      const k = slotKey(c), key = k === "1" ? "?" : k[1];
+      if(!seen.length || seen[seen.length-1].key !== key) seen.push({key, cards:[]});
+      seen[seen.length-1].cards.push(c);
+    });
+    seen.forEach(g => section(g.key === "?" ? "Slot not known" : "Divider " + g.key, g.cards));
+  } else if(MODE === "box"){
     /* physical shelf order: sets chronological (oldest → newest, the way
        the Fortress boxes are packed), collector number inside each set,
        specialty sets (Secret Lair / The List / MB) included since v5.5 */
@@ -699,9 +739,12 @@ function rowEl(c){
   if(c.set || c.setcode) bits.push(`${c.setcode?`<span class="sc">${esc(c.setcode)}</span> `:""}<i>${esc(c.set||"")}</i>${yr?` <span class="yr">(${esc(yr)})</span>`:""}`);
   /* v5.4: the source call-out is the big badge beside the Pull button (tag s-MP / s-CT / s-WEB / s-CT-ZERO) */
   /* v5.8: the line wraps now; keep each part of cond whole ("Near Mint", "Secret Rare") and "Cart" with its first code */
-  if(c.cond) bits.push(esc(c.cond).replace(/ /g,"&nbsp;").replace(/,&nbsp;/g,", "));
+  /* v5.9: in a TCG box the slots show as a chip in front of the name, so cond drops its ", Slot A-03" tail */
+  const slots = isTcgBox(boxOf(c)) ? slotsOf(c) : [];
+  const cond = slots.length ? String(c.cond||"").replace(SLOT_TAIL,"") : String(c.cond||"");
+  if(cond) bits.push(esc(cond).replace(/ /g,"&nbsp;").replace(/,&nbsp;/g,", "));
   const rar = rarityHtml(c); if(rar) bits.push(rar);
-  bits.push("Cart&nbsp;"+esc(c.order||"?"));
+  bits.push((c.src==="TCG"?"Order&nbsp;":"Cart&nbsp;")+esc(c.order||"?"));
   const prog = (q>1 && (m>0 || p>0))
     ? `<div class="pm">${p?`<span class="pp">${p} pulled</span>`:""}${p&&m?" · ":""}${m?`<span class="mm">${m} missing</span>`:""}${(p+m<q)?` · ${q-p-m} left`:""}</div>` : "";
   const pullLabel = q===1 ? (p?"✓ Pulled":"Pull") : (p>=q-m && p>0 ? `✓ Pull ${p}/${q}` : `Pull ${p}/${q}`);
@@ -711,7 +754,7 @@ function rowEl(c){
       ${thumbHtml(c)}
       <div class="qty">${q}</div>
       <div class="info">
-        <div class="name"><span class="pn">#${c._pn||"?"}</span>${esc(c.name)} <span class="num">#${esc(c.num||"")}</span>${isFoil(c)?'<span class="fo">FOIL</span>':''}</div>
+        <div class="name"><span class="pn">#${c._pn||"?"}</span>${slots.length?`<span class="slot">${esc(slots.join(" "))}</span>`:""}${esc(c.name)} <span class="num">#${esc(c.num||"")}</span>${isFoil(c)?'<span class="fo">FOIL</span>':''}</div>
         <div class="meta">${bits.join(" · ")}</div>
         ${prog}
       </div>
