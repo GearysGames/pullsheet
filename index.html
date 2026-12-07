@@ -112,6 +112,12 @@
   .tag.s-TCG{background:#6a3fb0;border-color:#c9adff;color:#fff}
   .slot{display:inline-block;margin-right:8px;padding:0 8px;border-radius:6px;background:#c9adff;color:#1d0f33;
     font-weight:900;letter-spacing:.4px;white-space:nowrap}
+  /* v5.10: bulk bag slot chip (teal, told apart from the purple TCG chip) and the Bulk bags tab pip */
+  .slot.bag{background:#5fd4c0;color:#062621}
+  .tab .pipbox.bk{background:#1f8a7a}
+  /* v5.10: a bag row's name wraps instead of being cut, so its collector number always shows */
+  .name.bagname{white-space:normal;overflow:visible}
+  .name.bagname .num{white-space:nowrap}
   @media (max-width: 900px){ .tag{min-width:54px;font-size:13px;padding:7px 8px} }
 
   .actions{flex:0 0 auto;display:flex;gap:10px}
@@ -261,7 +267,18 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.9 · 2026-12-03)
+   Geary's Games: interactive pull sheet  (v5.10 · 2026-12-07)
+   - v5.10 (2026-12-07): bulk bags (Ryan). A card pulled from a bulk bag
+     has a box like "BULK 023" and a number "slot": the place to count to
+     from the FRONT of the bag. All bag cards share ONE tab, "Bulk bags",
+     after every other tab (after TCG-<n> and No Box); it shows only when
+     the sheet has a bag card. Inside it: one section per bag, bags in
+     number order; in a bag the cards already on tonight's first sheet
+     ("sent": true) come first, then the rest, each lowest slot first.
+     Each row shows a teal "slot 14" chip in front of the name; a card
+     with no valid slot reads "slot ?" and goes last in its bag. The
+     missing / not pulled report names the bag and slot ("BULK 023 slot
+     14"). Every other box, the data contract and the report are unchanged.
    - v5.9 (2026-12-03): TCGplayer orders (Ryan). Cards with src "TCG" get a
      purple TCG badge. A box named TCG-<n> (TCG-01) is filed by SLOT, not by
      set: a slot is the divider letter plus the card's original position
@@ -399,6 +416,18 @@ function slotKey(c){
   const s = /^[A-Z]-\d{2}$/.test(String(c.slot||"")) ? String(c.slot) : (slotsOf(c)[0] || "");
   return s ? "0" + s[0] + s.slice(2) : "1";      // "0A03"; a card with no slot ("1") sorts last
 }
+/* v5.10: bulk bags. A bag box is "BULK" plus 3 or more digits (BULK 023). Every bag card goes
+   in ONE tab (BAGTAB), placed after every other tab. slot = the place to count to from the front. */
+const BAGTAB = "BULK~BAGS";
+function isBagBox(b){ return /^BULK\s+\d{3,}$/.test(String(b||"")); }
+function bagNum(b){ return parseInt(String(b).replace(/\D/g,""),10) || 0; }
+function bagSlot(c){
+  const v = c.slot;
+  const n = typeof v === "number" ? v : (/^\s*\d+\s*$/.test(String(v==null?"":v)) ? parseInt(v,10) : NaN);
+  return (Number.isInteger(n) && n >= 1) ? n : null;   // null = no valid slot
+}
+function bagWhere(c){ const s = bagSlot(c); return boxOf(c) + " slot " + (s === null ? "?" : s); }
+function tabOf(c){ const b = boxOf(c); return isBagBox(b) ? BAGTAB : b; }
 const RARITY_NAMES = {N:"Common",C:"Common",U:"Uncommon",R:"Rare",M:"Mythic",S:"Special"};
 
 const $ = s => document.querySelector(s);
@@ -590,7 +619,7 @@ function missTap(c){
 
 /* --------------------------- render -------------------------- */
 function cardsFor(k){
-  if(MODE === "box") return CARDS.filter(c => boxOf(c) === k);
+  if(MODE === "box") return CARDS.filter(c => tabOf(c) === k);   // v5.10: every bag card is in BAGTAB
   return CARDS.filter(c => (c.color||"C") === k);
 }
 function copies(cards){ return cards.reduce((n,c)=>n+qtyOf(c),0); }
@@ -600,8 +629,10 @@ function buildTabs(){
   tabsEl.innerHTML = "";
   let present;
   if(MODE === "box"){
-    const boxes = [...new Set(CARDS.map(boxOf))].sort((a,b)=>boxKey(a).localeCompare(boxKey(b)));
-    present = boxes.map(b => ({k:b, label: b===NOBOX ? "No Box" : "Box "+b, box:true}));
+    /* v5.10: the Bulk bags tab always comes last, after No Box */
+    const boxes = [...new Set(CARDS.map(tabOf))].sort((a,b)=>
+      ((a===BAGTAB)-(b===BAGTAB)) || boxKey(a).localeCompare(boxKey(b)));
+    present = boxes.map(b => ({k:b, label: b===NOBOX ? "No Box" : (b===BAGTAB ? "Bulk bags" : "Box "+b), box:true}));
   } else {
     present = COLORS.filter(c => cardsFor(c.k).length > 0);
   }
@@ -612,7 +643,8 @@ function buildTabs(){
     const t = document.createElement("div");
     t.className = "tab" + (c.k===activeColor?" active":"") + (done===total?" done":"");
     const pip = c.box
-      ? `<span class="pipbox${c.k===NOBOX?" nb":(/^Z/.test(c.k)?" z":"")}">${c.k===NOBOX?"?":esc(c.k)}</span>`
+      ? (c.k===BAGTAB ? `<span class="pipbox bk">BULK</span>`
+        : `<span class="pipbox${c.k===NOBOX?" nb":(/^Z/.test(c.k)?" z":"")}">${c.k===NOBOX?"?":esc(c.k)}</span>`)
       : `<span class="pip c-${c.k}"></span>`;
     t.innerHTML = `${pip}${esc(c.label)}<span class="cnt">${done}/${total}</span>`;
     t.onclick = () => { activeColor = c.k; shownBox = null; render(); };   // v5.6: any tab tap goes to the top
@@ -624,7 +656,25 @@ function render(){
   buildTabs();
   const cards = cardsFor(activeColor);
   listEl.innerHTML = "";
-  if(MODE === "box" && isTcgBox(activeColor)){
+  if(MODE === "box" && activeColor === BAGTAB){
+    /* v5.10: one section per bag, bags in number order; in a bag the cards already on tonight's
+       first sheet ("sent") come first, then the rest; each group lowest slot first, no valid slot last */
+    const sk = c => { const s = bagSlot(c); return s === null ? Infinity : s; };
+    const sorted = [...cards].sort((a,b) =>
+      (bagNum(boxOf(a)) - bagNum(boxOf(b))) ||
+      boxOf(a).localeCompare(boxOf(b)) ||
+      ((b.sent === true) - (a.sent === true)) ||
+      ((sk(a) === sk(b)) ? 0 : (sk(a) < sk(b) ? -1 : 1)) ||
+      String(a.name||"").localeCompare(String(b.name||"")));
+    sorted.forEach((c,i)=>{ c._pn = i+1; });
+    const seen = [];
+    sorted.forEach(c => {
+      const key = boxOf(c);
+      if(!seen.length || seen[seen.length-1].key !== key) seen.push({key, cards:[]});
+      seen[seen.length-1].cards.push(c);
+    });
+    seen.forEach(g => section(esc(g.key) + " · count from the front", g.cards));
+  } else if(MODE === "box" && isTcgBox(activeColor)){
     /* v5.9: slot order, one section per divider; a card with no slot goes last */
     const sorted = [...cards].sort((a,b) =>
       slotKey(a).localeCompare(slotKey(b)) ||
@@ -744,6 +794,9 @@ function rowEl(c){
   const cond = slots.length ? String(c.cond||"").replace(SLOT_TAIL,"") : String(c.cond||"");
   if(cond) bits.push(esc(cond).replace(/ /g,"&nbsp;").replace(/,&nbsp;/g,", "));
   const rar = rarityHtml(c); if(rar) bits.push(rar);
+  /* v5.10: a bag card shows its slot as a teal chip; one already on tonight's first sheet says so */
+  const bag = isBagBox(boxOf(c));
+  if(bag && c.sent === true) bits.push("on tonight's first sheet".replace(/ /g,"&nbsp;"));
   bits.push((c.src==="TCG"?"Order&nbsp;":"Cart&nbsp;")+esc(c.order||"?"));
   const prog = (q>1 && (m>0 || p>0))
     ? `<div class="pm">${p?`<span class="pp">${p} pulled</span>`:""}${p&&m?" · ":""}${m?`<span class="mm">${m} missing</span>`:""}${(p+m<q)?` · ${q-p-m} left`:""}</div>` : "";
@@ -754,7 +807,7 @@ function rowEl(c){
       ${thumbHtml(c)}
       <div class="qty">${q}</div>
       <div class="info">
-        <div class="name"><span class="pn">#${c._pn||"?"}</span>${slots.length?`<span class="slot">${esc(slots.join(" "))}</span>`:""}${esc(c.name)} <span class="num">#${esc(c.num||"")}</span>${isFoil(c)?'<span class="fo">FOIL</span>':''}</div>
+        <div class="name${bag?" bagname":""}"><span class="pn">#${c._pn||"?"}</span>${slots.length?`<span class="slot">${esc(slots.join(" "))}</span>`:""}${bag?`<span class="slot bag">slot ${bagSlot(c)===null?"?":bagSlot(c)}</span>`:""}${esc(c.name)} <span class="num">#${esc(c.num||"")}</span>${isFoil(c)?'<span class="fo">FOIL</span>':''}</div>
         <div class="meta">${bits.join(" · ")}</div>
         ${prog}
       </div>
@@ -868,11 +921,11 @@ $("#submit").onclick = () => {
   if(!missRows.length && !unRows.length){ ml.innerHTML = "<div>Everything pulled. Clean report.</div>"; }
   missRows.forEach(c=>{
     const m=missingOf(c), q=qtyOf(c);
-    ml.innerHTML += `<div>${m===q? m+"×" : m+" of "+q+"×"} ${esc(c.name)} — ${esc(c.set||"")} #${esc(c.num||"")}${isFoil(c)?" (FOIL)":""} · ${esc(c.src)} Cart ${esc(c.order||"?")} · <b>MISSING</b></div>`;
+    ml.innerHTML += `<div>${m===q? m+"×" : m+" of "+q+"×"} ${esc(c.name)} — ${esc(c.set||"")} #${esc(c.num||"")}${isFoil(c)?" (FOIL)":""} · ${esc(c.src)} Cart ${esc(c.order||"?")}${isBagBox(boxOf(c))?" · "+esc(bagWhere(c)):""} · <b>MISSING</b></div>`;
   });
   unRows.forEach(c=>{
     const u=qtyOf(c)-doneOf(c), q=qtyOf(c);
-    ml.innerHTML += `<div>${u===q? u+"×" : u+" of "+q+"×"} ${esc(c.name)} — ${esc(c.set||"")} #${esc(c.num||"")}${isFoil(c)?" (FOIL)":""} · ${esc(c.src)} Cart ${esc(c.order||"?")} · <b>NOT PULLED</b></div>`;
+    ml.innerHTML += `<div>${u===q? u+"×" : u+" of "+q+"×"} ${esc(c.name)} — ${esc(c.set||"")} #${esc(c.num||"")}${isFoil(c)?" (FOIL)":""} · ${esc(c.src)} Cart ${esc(c.order||"?")}${isBagBox(boxOf(c))?" · "+esc(bagWhere(c)):""} · <b>NOT PULLED</b></div>`;
   });
   $("#overlay").classList.add("show");
 };
@@ -886,8 +939,10 @@ $("#leaveStay").onclick = () => $("#leaveOv").classList.remove("show");
 $("#leaveGo").onclick = () => { location.href = "rf-tcg01.html"; };
 
 function buildReport(){
-  const base = c => ({name:c.name,num:c.num,set:c.set,setcode:c.setcode,cond:c.cond,
-    finish:c.finish,order:c.order,src:c.src,color:c.color,box:boxOf(c),qtyOrdered:qtyOf(c)});
+  /* v5.10: a bag card's box reads "BULK 023 slot 14", plus bag and slot fields of its own */
+  const base = c => Object.assign({name:c.name,num:c.num,set:c.set,setcode:c.setcode,cond:c.cond,
+    finish:c.finish,order:c.order,src:c.src,color:c.color,box:boxOf(c),qtyOrdered:qtyOf(c)},
+    isBagBox(boxOf(c)) ? {box:bagWhere(c), bag:boxOf(c), slot:bagSlot(c)} : {});
   const missing = [], notPulled = [];
   let pulled = 0, missCopies = 0, unCopies = 0;
   CARDS.forEach(c=>{
