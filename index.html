@@ -203,6 +203,33 @@
   #zoomFlip{display:none;height:44px;padding:0 22px;border-radius:10px;border:1px solid var(--accent);
     background:rgba(13,23,51,.92);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
   #zoomFlip.show{display:block}
+
+  /* v5.11: station views (?station=bulk / singles / key). Every rule below needs body.stv,
+     which only a station address sets, so the plain address renders exactly as before. */
+  body.stv-bulk nav{display:none}    /* bulk view is one bag list, no tabs */
+  body.stv-key nav, body.stv-key footer, body.stv-key .overall{display:none}
+  .stname{display:inline-block;margin-left:10px;padding:2px 10px;border-radius:8px;background:#fff;color:#0a0f23;
+    font-size:15px;font-weight:900;letter-spacing:.3px;vertical-align:2px;white-space:nowrap}
+  .keybtn{flex:0 0 auto;height:48px;padding:0 20px;border-radius:12px;border:2px solid #fff;background:transparent;
+    color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+  /* order number pill: yellow, a color no other chip on the page uses (slot chips are teal and purple) */
+  .ordchip{flex:0 0 auto;min-width:76px;max-width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:5px 10px 6px;border-radius:14px;background:#ffe14d;color:#151000;border:2px solid #fff6c2;line-height:1}
+  .ordchip .oc-cap{font-size:11px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;opacity:.8}
+  .ordchip .oc-nums{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px;margin-top:2px}
+  .ordchip .oc-nums b{font-size:30px;font-weight:900;line-height:1.05;white-space:nowrap}
+  .ordchip small{margin-top:2px;font-size:13px;font-weight:800;white-space:nowrap}
+  @media (max-width: 900px){ body.stv .btn{min-width:100px;padding:0 12px} }
+  .keyrows{display:grid;grid-template-columns:auto auto 1fr 1fr;align-items:baseline}
+  .keyrows > div{padding:7px 14px 7px 0;border-bottom:1px solid var(--line);font-size:17px;white-space:nowrap}
+  .keyrows .kn{font-size:24px;font-weight:900;color:#fff}
+  .keyrows .kc{font-weight:800;letter-spacing:.5px;color:#eaf1ff}
+  .keyrows .kz{color:var(--muted)}
+  .keymodal{max-width:560px}
+  .keymodal .keyrows{max-height:58vh;overflow:auto;margin-bottom:14px}
+  .keypage{max-width:640px;margin:0 auto;padding:6px 4px}
+  .keypage h2{margin:8px 0 2px;font-size:24px}
+  .keyfoot{color:var(--muted);font-size:14px;margin:10px 0 4px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -267,7 +294,25 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.10 · 2026-12-07)
+   Geary's Games: interactive pull sheet  (v5.11 · 2026-12-20)
+   - v5.11 (2026-12-20): station views and order numbers (Ryan: pull by
+     order from two stations, one iPad each). New addresses only; the
+     plain address renders, counts and reports exactly as v5.10.
+       ?station=bulk     only bag cards (the Bulk bags list, no tabs)
+       ?station=singles  every other card (the box tabs, no Bulk bags tab)
+       ?station=key      the order number list alone, for the packing desk
+     Order numbers come from the WHOLE sheet, so both iPads agree: every
+     cart code on a tile whose source is not CT ZERO or TCG, sorted A to Z,
+     numbered 1..N. CT ZERO tiles read "CT", TCG tiles read "TCG". In a
+     station view each tile starts with a yellow "ORDER" pill holding its
+     number(s) big, with no "#" (the small "#12" in front of the name is
+     still the pull position). A shared tile shows all its numbers, plus
+     "1 each" when qty equals the number of carts, else "see slips". The
+     header shows the station; counters, Submit and the report cover that
+     station only.
+     The report keeps every field and adds "station" and "stationLabel".
+     A Key button opens the "Order numbers" list (cart code and copies at
+     each station). Data contract unchanged.
    - v5.10 (2026-12-07): bulk bags (Ryan). A card pulled from a bulk bag
      has a box like "BULK 023" and a number "slot": the place to count to
      from the FRONT of the bag. All bag cards share ONE tab, "Bulk bags",
@@ -352,6 +397,14 @@ const CONFIG = {
   SOURCES: ["data/sp.json"],  /* v5.3: legacy data/ct.json dropped — CT cards ride sp.json with src badges since 2026-08-29 */
   REQUIRE_TODAY: true
 };
+
+/* v5.11: station view from the address (?station=bulk / singles / key). Anything else = null =
+   the plain page, and then none of the station code below runs. */
+const STATIONS = {bulk:"Bulk station", singles:"Singles station", key:"Order numbers"};
+const STATION = (() => {
+  try{ const s = String(new URLSearchParams(location.search).get("station")||"").trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(STATIONS, s) ? s : null; }catch(e){ return null; }
+})();
 
 const COLORS = [
   {k:"W",label:"White"},{k:"U",label:"Blue"},{k:"B",label:"Black"},
@@ -568,6 +621,7 @@ async function load(){
   }));
 
   CARDS.forEach((c,i)=>{ c._id = i+1; ST[c._id] = {p:0, m:0}; CHAINS[c._id] = imgChain(c); IMGIDX[c._id] = 0; });
+  if(STATION) stationPrep();   // v5.11: order numbers from the whole sheet, then keep this station's cards
   MODE = CARDS.some(c => boxOf(c) !== NOBOX) ? "box" : "color";
 
   let notes = [];
@@ -581,6 +635,7 @@ async function load(){
     d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"}))
     + (loaded.length? "  ·  "+loaded.join(" + ") : "");
 
+  if(STATION && stationScreen(loaded.length > 0)) return;   // v5.11: key page / empty station
   if(!CARDS.length){
     listEl.innerHTML = `<div class="msg">No orders to pull right now.<br><span style="font-size:13px">If you expected cards, the morning job may not have published yet — pull to refresh.</span></div>`;
     $("#summary").textContent = "0 cards";
@@ -802,7 +857,7 @@ function rowEl(c){
     ? `<div class="pm">${p?`<span class="pp">${p} pulled</span>`:""}${p&&m?" · ":""}${m?`<span class="mm">${m} missing</span>`:""}${(p+m<q)?` · ${q-p-m} left`:""}</div>` : "";
   const pullLabel = q===1 ? (p?"✓ Pulled":"Pull") : (p>=q-m && p>0 ? `✓ Pull ${p}/${q}` : `Pull ${p}/${q}`);
   const missLabel = q===1 ? (m?"✕ Missing":"Missing") : `Missing ${m}/${q}`;
-  row.innerHTML = `
+  row.innerHTML = `${STATION ? ordChipHtml(c) : ""}
     <div class="body">
       ${thumbHtml(c)}
       <div class="qty">${q}</div>
@@ -951,12 +1006,15 @@ function buildReport(){
     if(m>0)  missing.push(Object.assign(base(c), {qty:m,  status:"MISSING"}));
     if(un>0) notPulled.push(Object.assign(base(c), {qty:un, status:"NOT_PULLED"}));
   });
-  return {
+  const rep = {
     store: CONFIG.STORE_NAME, date: sheetDate || todayStr(),
     submittedAt: new Date().toISOString(), to: CONFIG.REPORT_TO,
     totals: { total: copies(CARDS), pulled: pulled, missing: missCopies, notPulled: unCopies },
     missing, notPulled
   };
+  /* v5.11: a station report covers that station's cards only (CARDS is already filtered) and says which */
+  if(STATION === "bulk" || STATION === "singles"){ rep.station = STATION; rep.stationLabel = STATIONS[STATION]; }
+  return rep;
 }
 
 function submitReport(){
@@ -1010,6 +1068,116 @@ function toast(msg, err){
   clearTimeout(toastT); toastT=setTimeout(()=>t.className="toast",4000);
 }
 
+/* ---- v5.11: station views and order numbers ----
+   Runs only on a station address (STATION not null). Order numbers are worked out from the
+   whole sheet before the station filter, so the bulk iPad, the singles iPad and the key agree. */
+let ALLCARDS = [];        // the whole sheet; CARDS keeps only this station's cards
+let ORDCODES = [];        // numbered cart codes, A to Z; position + 1 = the order number
+const ORDLBL = {};        // card _id -> {nums:[3,12], tag:""} or {nums:[], tag:"CT" / "TCG"}
+function stationOf(c){ return isBagBox(boxOf(c)) ? "bulk" : "singles"; }
+function codesOf(c){ return String(c.order||"").split(",").map(s => s.trim()).filter(Boolean); }
+function unNumbered(c){ return c.src === "CT ZERO" ? "CT" : (c.src === "TCG" ? "TCG" : ""); }
+function stationPrep(){
+  ALLCARDS = CARDS.slice();
+  const codes = new Set();
+  ALLCARDS.forEach(c => { if(!unNumbered(c)) codesOf(c).forEach(k => codes.add(k)); });
+  const up = s => s.toUpperCase();
+  ORDCODES = [...codes].sort((a,b) => up(a) < up(b) ? -1 : up(a) > up(b) ? 1 : (a < b ? -1 : a > b ? 1 : 0));
+  const numOf = {};
+  ORDCODES.forEach((k,i) => { numOf[k] = i+1; });
+  ALLCARDS.forEach(c => {
+    const tag = unNumbered(c);
+    ORDLBL[c._id] = tag ? {nums:[], tag}
+      : {nums:[...new Set(codesOf(c).map(k => numOf[k]))].sort((a,b) => a-b), tag:""};
+  });
+  if(STATION === "bulk" || STATION === "singles") CARDS = CARDS.filter(c => stationOf(c) === STATION);
+}
+/* no "#" on order numbers: the tile already shows its pull position as a small "#12" */
+function ordLabel(c){
+  const o = ORDLBL[c._id];
+  if(!o) return "?";
+  return o.tag || (o.nums.length ? o.nums.join(" ") : "?");
+}
+function ordChipHtml(c){
+  const o = ORDLBL[c._id] || {nums:[], tag:""};
+  const big = o.tag ? [o.tag] : (o.nums.length ? o.nums : ["?"]);
+  /* a shared tile: the sheet gives only the total qty, so "1 each" only when that is certain */
+  const note = o.nums.length > 1 ? `<small>${qtyOf(c) === o.nums.length ? "1 each" : "see slips"}</small>` : "";
+  return `<div class="ordchip"><span class="oc-cap">Order</span><span class="oc-nums">${big.map(n => `<b>${n}</b>`).join("")}</span>${note}</div>`;
+}
+function keyData(){
+  const rows = ORDCODES.map((k,i) => ({n:i+1, code:k, bulk:0, singles:0, more:{bulk:false, singles:false}}));
+  const ct = {bulk:0, singles:0, tiles:0}, tcg = {bulk:0, singles:0, tiles:0};
+  ALLCARDS.forEach(c => {
+    const o = ORDLBL[c._id], st = stationOf(c), q = qtyOf(c);
+    if(!o) return;
+    if(o.tag){ const t = o.tag === "CT" ? ct : tcg; t[st] += q; t.tiles++; return; }
+    if(o.nums.length === 1) rows[o.nums[0]-1][st] += q;
+    else if(q === o.nums.length) o.nums.forEach(n => { rows[n-1][st] += 1; });
+    else o.nums.forEach(n => { rows[n-1].more[st] = true; });   // split not known: shown with "+"
+  });
+  return {rows, ct, tcg};
+}
+function keyHtml(){
+  const d = keyData();
+  const cell = (st, v, more) => `<div class="${v || more ? "" : "kz"}">${st} ${v}${more ? "+" : ""}</div>`;
+  let h = `<div class="keyrows">`, anyMore = false;
+  d.rows.forEach(r => {
+    if(r.more.bulk || r.more.singles) anyMore = true;
+    h += `<div class="kn">${r.n}</div><div class="kc">${esc(r.code)}</div>`
+      + cell("bulk", r.bulk, r.more.bulk) + cell("singles", r.singles, r.more.singles);
+  });
+  [["CT", "CT Zero", d.ct], ["TCG", "TCGplayer", d.tcg]].forEach(([t, name, x]) => {
+    if(x.tiles) h += `<div class="kn">${t}</div><div class="kc">${name}</div>` + cell("bulk", x.bulk) + cell("singles", x.singles);
+  });
+  h += `</div>`;
+  const n = d.rows.length;
+  h += `<div class="keyfoot">${n} order${n === 1 ? "" : "s"} numbered`
+    + (anyMore ? `<br>+ means more copies on a shared tile; see the packing slips` : "") + `</div>`;
+  return h;
+}
+function sheetDateText(){
+  const d = sheetDate ? new Date(sheetDate+"T00:00:00") : new Date();
+  return isNaN(d) ? (sheetDate||"") : d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+}
+/* after load: the key page, or a station with nothing to pull. false = carry on as usual
+   (a sheet that did not load or is not today's keeps the existing message) */
+function stationScreen(loadedOk){
+  if(!loadedOk) return false;
+  if(STATION === "key"){
+    listEl.innerHTML = `<div class="keypage">${keyHtml()}</div>`;
+    return true;
+  }
+  if(!CARDS.length){
+    listEl.innerHTML = `<div class="msg"><span style="font-size:24px;font-weight:800;color:var(--ink)">${STATION === "bulk" ? "No bag pulls today" : "No singles to pull today"}</span><br>${esc(sheetDateText())}</div>`;
+    $("#summary").textContent = "0 cards";
+    return true;
+  }
+  return false;
+}
+function stationInit(){
+  document.body.classList.add("stv", "stv-" + STATION);
+  const sn = document.createElement("span");
+  sn.className = "stname"; sn.textContent = STATIONS[STATION];
+  document.querySelector("header .brand").appendChild(sn);
+  if(STATION === "key") return;
+  const kb = document.createElement("button");
+  kb.className = "keybtn"; kb.id = "keyBtn"; kb.textContent = "Key";
+  $("footer").insertBefore(kb, $("#submit"));
+  const ov = document.createElement("div");
+  ov.className = "overlay"; ov.id = "keyOv";
+  ov.innerHTML = `<div class="modal keymodal"><h2>Order numbers</h2><p id="keySub"></p><div id="keyBody"></div>`
+    + `<div class="btns"><button class="cancel" id="keyClose">Close</button></div></div>`;
+  document.body.appendChild(ov);
+  kb.onclick = () => {
+    $("#keySub").textContent = sheetDateText();
+    $("#keyBody").innerHTML = ALLCARDS.length ? keyHtml() : `<div class="keyfoot">No sheet loaded for today.</div>`;
+    ov.classList.add("show");
+  };
+  $("#keyClose").onclick = () => ov.classList.remove("show");
+  ov.onclick = e => { if(e.target === ov) ov.classList.remove("show"); };
+}
+
 /* ---- auto-refresh ----
    1. Hard reload at 4:00 AM daily, and whenever the iPad wakes up on a
       new day (timers can sleep with the screen).
@@ -1056,6 +1224,7 @@ document.addEventListener("visibilitychange", () => {
   checkForUpdates();   /* same-day wake: catch mid-day publishes */
 });
 
+if(STATION) stationInit();   // v5.11
 load();
 </script>
 </body>
