@@ -230,6 +230,227 @@
   .keypage{max-width:640px;margin:0 auto;padding:6px 4px}
   .keypage h2{margin:8px 0 2px;font-size:24px}
   .keyfoot{color:var(--muted);font-size:14px;margin:10px 0 4px;line-height:1.4}
+
+  /* ---- v5.12: packing station view ---- (?station=pack). Every rule below starts with .pk- (elements
+     only the pack view builds) or body.stv-pack (set only on ?station=pack), so the other views are untouched. */
+  body.stv-pack #summary, body.stv-pack #xferLink, body.stv-pack #submit{display:none}
+  body.stv-pack header{flex-wrap:nowrap}
+  body.stv-pack nav{position:relative;display:block;padding:0;overflow:hidden;flex:0 0 auto}
+  body.stv-pack main{flex:1;min-height:0;padding:12px;overflow:hidden;display:flex;flex-direction:column}
+  body.stv-pack footer{position:static;flex:0 0 auto}
+  @media (orientation: portrait){ body.stv-pack .bar{width:120px} }
+  .pk-demo{flex:0 0 auto;padding:5px 16px;font-size:13px;font-weight:700;text-align:center;
+    background:#3a2e14;color:#f0c96b;border-bottom:1px solid #6b5320}
+  /* tab strip: one tab per order, sideways scroll with edge fades */
+  .pk-strip{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:10px 14px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;min-height:73px}
+  .pk-strip::-webkit-scrollbar{display:none}
+  .pk-fade{position:absolute;top:0;bottom:0;width:36px;pointer-events:none;display:none}
+  .pk-fade.l{left:0;background:linear-gradient(90deg,#0d1733,rgba(13,23,51,0))}
+  .pk-fade.r{right:0;background:linear-gradient(270deg,#0d1733,rgba(13,23,51,0))}
+  .pk-fade.show{display:block}
+  .pk-tab{flex:0 0 auto;width:104px;height:52px;margin:0;border-radius:12px;background:var(--panel2);
+    border:1px solid var(--line);position:relative;display:flex;align-items:center;gap:5px;padding:0 5px;
+    color:var(--ink);text-align:left;font-family:inherit;cursor:pointer;touch-action:manipulation}
+  .pk-tab.f{background:var(--pulled-bg);border-color:#276b3c}
+  .pk-tab.p{background:var(--missing-bg);border-color:#7d2b22}
+  .pk-tab.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,98,26,.35) inset}
+  .pk-tchip{flex:0 0 auto;min-width:34px;height:36px;border-radius:9px;background:#ffe14d;color:#151000;
+    border:2px solid #fff6c2;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;
+    padding:0 2px;line-height:1}
+  .pk-tchip.tcg{background:#6a3fb0;color:#fff;border-color:#c9adff;font-size:12px}
+  .pk-tchip.ct{background:var(--accent);color:#1a0d05;border-color:#ffc39e;font-size:14px}
+  .pk-tr{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;margin-top:12px}
+  .pk-tcode{font-size:15px;font-weight:800;letter-spacing:.5px;line-height:1.1;white-space:nowrap}
+  .pk-tcode.tight{font-size:13px;letter-spacing:0}   /* a wide cart code still fits its tab */
+  .pk-mark{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2px solid #0d1733;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900;line-height:1}
+  .pk-mark.f{background:var(--pulled)} .pk-mark.p{background:var(--missing)}
+  /* channel badges, small (tabs, board) and big (order panel): same colors as the tile badges */
+  .pk-mini{display:inline-block;font-style:normal;font-size:10px;font-weight:800;padding:1px 5px;border-radius:4px;line-height:1.2;
+    letter-spacing:.3px;white-space:nowrap;border:1px solid}
+  .pk-mini.cnt{border:none;padding:1px 0;color:var(--muted);background:none}
+  .pk-tag{flex:0 0 auto;min-width:66px;text-align:center;font-size:15px;font-weight:900;letter-spacing:.6px;
+    padding:8px 10px;border-radius:9px;border:2px solid;text-transform:uppercase;white-space:nowrap}
+  .pk-mini.m-MP,.pk-tag.m-MP{background:#1f4f86;border-color:#5b9be0;color:#fff}
+  .pk-mini.m-CT,.pk-tag.m-CT{background:#1d6b3b;border-color:#46c776;color:#fff}
+  .pk-mini.m-WEB,.pk-tag.m-WEB{background:#4a5263;border-color:#9aa4b8;color:#fff}
+  .pk-mini.m-CT-ZERO,.pk-tag.m-CT-ZERO{background:#e8621a;border-color:#ffc39e;color:#1a0d05}
+  .pk-mini.m-TCG,.pk-tag.m-TCG{background:#6a3fb0;border-color:#c9adff;color:#fff}
+  /* the order screen */
+  .pk-main{flex:1;min-height:0;display:flex;gap:12px}
+  .pk-main.port{flex-direction:column}
+  .pk-left{flex:0 0 auto;width:400px;min-height:0;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .pk-panel{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;
+    display:flex;gap:16px}
+  .pk-pl{flex:0 0 300px;width:300px;min-width:0;display:flex;flex-direction:column;gap:12px}
+  .pk-pr{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+  .pk-shiprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pk-shiprow .pk-ship{flex:0 1 auto;min-width:0}
+  .pk-sum{display:flex;gap:12px;align-items:center}
+  .pk-oc{flex:0 0 auto;min-width:76px;max-width:150px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:5px 10px 6px;border-radius:14px;background:#ffe14d;color:#151000;
+    border:2px solid #fff6c2;line-height:1}
+  .pk-oc.tcg{background:#6a3fb0;color:#fff;border-color:#c9adff}
+  .pk-oc.ct{background:var(--accent);color:#1a0d05;border-color:#ffc39e}
+  .pk-oc small{font-size:11px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;opacity:.8}
+  .pk-oc b{font-size:30px;font-weight:900;line-height:1.05;white-space:nowrap;margin-top:2px}
+  .pk-sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .pk-l1{font-size:22px;font-weight:800;color:#fff;line-height:1.15;overflow-wrap:anywhere}
+  .pk-l1 span{color:var(--muted);font-weight:700}
+  .pk-l2{font-size:15px;color:#c6d0e6;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;line-height:1.3}
+  .pk-sample{display:inline-block;font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:1px;
+    color:#f0c96b;border:1px dashed #8a6a2a;border-radius:5px;padding:1px 6px;line-height:1.3;white-space:nowrap}
+  .pk-ship{flex:0 0 auto;display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 12px;border-radius:10px;
+    background:#0d1733;border:1px solid #4a5a85;font-size:15px;font-weight:800;color:#fff;line-height:1.25}
+  .pk-ship.hold{background:var(--missing-bg);border-color:#e74c3c;color:#ffd7d1}
+  .pk-ship svg{display:block;flex:0 0 auto}
+  .pk-cap{flex:0 0 auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.6px}
+  .pk-cap i{flex:1;height:1px;background:var(--line)}
+  .pk-steps{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto}
+  .pk-step{display:flex;gap:10px;align-items:flex-start}
+  .pk-step b{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--panel2);border:1px solid #4a5a85;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+  .pk-step span{font-size:16px;line-height:1.35;font-weight:600;padding-top:2px}
+  .pk-gap{flex:1;min-height:0}
+  .pk-alldone{flex:0 0 auto;font-size:15px;font-weight:700;color:#7ee59b;line-height:1.35}
+  .pk-btns{flex:0 0 auto;display:flex;flex-direction:column;gap:10px}
+  .pk-done,.pk-prob{margin:0;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    gap:10px;font-weight:800;touch-action:manipulation}
+  .pk-done{height:64px;border-radius:14px;font-size:20px;background:#123d22;border:2px solid #2ecc71;color:#d6ffe4}
+  .pk-done.on{background:var(--pulled);color:#fff}
+  .pk-prob{height:52px;border-radius:12px;font-size:17px;background:var(--panel);border:2px solid #e74c3c;color:#ffd7d1}
+  .pk-prob.on{background:var(--missing);color:#fff}
+  .pk-prob u{font-size:14px;font-weight:600}
+  .pk-main.port .pk-btns{flex-direction:row;gap:12px}
+  .pk-main.port .pk-done{flex:2}
+  .pk-main.port .pk-prob{flex:1;height:64px}
+  /* card list: scrolls, with a "more below" pill while there is more */
+  .pk-right{flex:1;min-width:0;min-height:0;position:relative;display:flex;flex-direction:column}
+  .pk-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px}
+  .pk-scroll > *{flex:0 0 auto}
+  .pk-more{position:absolute;left:0;right:0;bottom:0;height:70px;display:none;align-items:flex-end;justify-content:center;
+    padding-bottom:10px;pointer-events:none;background:linear-gradient(180deg,rgba(10,15,35,0),#0a0f23)}
+  .pk-more.show{display:flex}
+  .pk-more span{font-size:13px;font-weight:800;color:var(--muted);background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:4px 12px}
+  .pk-pban{background:var(--missing-bg);border:1px solid #7d2b22;border-radius:12px;padding:10px 14px;color:#ffd7d1;
+    display:flex;flex-direction:column;gap:3px;line-height:1.3;overflow-wrap:anywhere}
+  .pk-pban b{font-size:17px;font-weight:800} .pk-pban q{font-size:15px} .pk-pban small{font-size:13px;color:#e0a59c}
+  .pk-row{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;
+    align-items:center;gap:14px}
+  .pk-row.alt{background:#2a3d6e;border-color:#3d5390}
+  .pk-th{flex:0 0 auto;width:100px;height:140px;border-radius:8px;position:relative;overflow:hidden;
+    background:var(--panel2);border:1px solid #4a5a85;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:8px;color:#c6d0e6;font-size:11px;font-weight:800;letter-spacing:1px}
+  .pk-th::before{content:"";position:absolute;inset:9px;border:1px solid #33467a;border-radius:5px}
+  .pk-th.sealed::before{display:none}
+  .pk-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;background:#05070f}
+  .pk-th img.ok{opacity:1}
+  .pk-q{flex:0 0 auto;width:46px;height:46px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+  .pk-q.many{background:var(--accent);border-color:#ffc39e;color:#fff}
+  .pk-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .pk-nm{font-size:20px;font-weight:800;color:#f2f5fc;line-height:1.2;overflow-wrap:anywhere}
+  .pk-nm small{font-size:14px;color:#c3cde3;font-weight:700;white-space:nowrap}
+  .pk-set{font-size:15px;color:#c6d0e6;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .pk-set b{color:#eaf1ff;font-weight:800;letter-spacing:.4px}
+  .pk-set i{color:#c7d2e8}
+  .pk-set span{color:var(--muted)}
+  .pk-set .pk-rar{display:inline-block;font-style:normal;font-weight:800;font-size:11px;border:1px solid #4a5a85;border-radius:4px;
+    padding:0 5px;vertical-align:1px;line-height:1.4}
+  .pk-set .pk-rar.rN,.pk-set .pk-rar.rC{color:#cfd6e4} .pk-set .pk-rar.rU{color:#a8c0d8} .pk-set .pk-rar.rR{color:#e5c05a}
+  .pk-set .pk-rar.rM{color:#ef8352} .pk-set .pk-rar.rS{color:#c79be0}
+  .pk-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .pk-chip{font-size:14px;font-weight:800;padding:3px 9px;border-radius:7px;background:var(--panel);
+    border:1px solid #4a5a85;color:var(--ink);line-height:1.25;white-space:nowrap}
+  .pk-chip.var{border-color:#8e7bd6;color:#d9d0ff}
+  .pk-chip.worse{background:#2e2410;border-color:#8a6a2a;color:#f0c96b}
+  .pk-chip.foil{background:#8e7bd6;border-color:#8e7bd6;color:#1a1a1a}
+  .pk-chip.nf{background:transparent;color:#c6d0e6}
+  .pk-cart{font-size:13px;color:#c6d0e6;font-weight:700}
+  .pk-price{flex:0 0 auto;min-width:96px;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:2px}
+  .pk-price small{font-size:13px;color:#c6d0e6;font-weight:600;white-space:nowrap}
+  .pk-price b{font-size:22px;font-weight:800;color:#fff;white-space:nowrap}
+  .pk-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    padding:60px 20px;text-align:center}
+  .pk-empty b{font-size:24px;font-weight:800;color:#fff}
+  .pk-empty span{font-size:16px;color:var(--muted);line-height:1.4}
+  /* footer */
+  .pk-fsum{color:var(--muted);font-size:14px;white-space:nowrap;line-height:1.35}
+  .pk-fsum b{color:var(--ink)} .pk-fsum .m{color:var(--accent2)}
+  .pk-fsum small{display:block;font-size:12px}
+  .pk-all{flex:0 0 auto;height:48px;padding:0 20px;margin-left:auto;border-radius:12px;border:2px solid #fff;
+    background:transparent;color:#fff;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+  .pk-sub{flex:0 0 auto;height:56px;padding:0 26px;border-radius:14px;border:none;background:var(--accent);color:#fff;
+    font-size:18px;font-weight:800;white-space:nowrap;cursor:pointer;font-family:inherit}
+  .pk-sub.open{background:#b34d15}
+  .pk-all:disabled,.pk-sub:disabled{opacity:.45;cursor:default}
+  .pk-all.hide,.pk-sub.hide{display:none}
+  /* Problem sheet, Submit dialog, All orders board */
+  .pk-ov{position:fixed;inset:0;background:rgba(4,7,18,.72);display:none;align-items:center;justify-content:center;
+    padding:20px;z-index:50}
+  .pk-ov.show{display:flex}
+  .pk-mod{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:600px;max-width:100%;
+    max-height:100%;overflow-y:auto;padding:22px;color:var(--ink)}
+  .pk-mod.sub{width:560px} .pk-mod.board{width:980px}
+  .pk-mod h2{margin:0 0 6px;font-size:22px;font-weight:800;line-height:1.25}
+  .pk-mod p{color:var(--muted);margin:6px 0 16px;line-height:1.4;font-size:16px}
+  .pk-reasons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pk-reason{min-height:56px;margin:0;border-radius:12px;font-size:17px;font-weight:800;background:var(--panel2);
+    border:1px solid var(--line);color:var(--ink);padding:6px 14px;text-align:left;font-family:inherit;cursor:pointer}
+  .pk-reason.on{background:var(--missing);border-color:#e74c3c;color:#fff}
+  .pk-fld{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+  .pk-lbl{display:block;font-size:13px;text-transform:uppercase;color:var(--muted);font-weight:700;letter-spacing:.6px}
+  .pk-cards{display:flex;gap:8px;flex-wrap:wrap;max-height:156px;overflow-y:auto}
+  .pk-pick{margin:0;font-size:15px;font-weight:700;padding:8px 12px;border-radius:10px;min-height:44px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--ink);font-family:inherit;cursor:pointer;text-align:left}
+  .pk-pick.on{border:2px solid var(--accent);color:#fff}
+  .pk-note{display:block;width:100%;height:72px;margin:0;border-radius:12px;background:#0d1733;border:1px solid var(--line);
+    font-size:16px;color:#fff;padding:10px 12px;font-family:inherit;resize:none;-webkit-user-select:text;user-select:text}
+  .pk-mbtns{display:flex;gap:12px;margin-top:16px}
+  .pk-mbtns button{flex:1;height:54px;margin:0;border-radius:12px;font-size:17px;font-weight:800;cursor:pointer;
+    font-family:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  .pk-mbtns .go{border:none;background:var(--accent);color:#fff}
+  .pk-mbtns .go.red{background:var(--missing)}
+  .pk-mbtns button:disabled{opacity:.45;cursor:default}
+  .pk-rm{display:block;margin:14px 0 0;width:100%;height:46px;border-radius:12px;background:transparent;
+    border:2px solid #e74c3c;color:#ffd7d1;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
+  .pk-srows{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-bottom:14px}
+  .pk-srow{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:15px;border-bottom:1px solid var(--line)}
+  .pk-srow:last-child{border-bottom:none}
+  .pk-srow i{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:var(--muted)}
+  .pk-srow i.ok{background:#2ecc71} .pk-srow i.problem{background:#e74c3c}
+  .pk-srow div{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0}
+  .pk-srow b{font-weight:800} .pk-srow span{color:var(--muted);overflow-wrap:anywhere}
+  .pk-pin{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:16px}
+  .pk-dots{display:flex;gap:10px}
+  .pk-dot{width:48px;height:52px;border-radius:10px;background:#0d1733;border:1px solid var(--line);display:flex;
+    align-items:center;justify-content:center}
+  .pk-dot i{width:12px;height:12px;border-radius:50%;background:#fff}
+  .pk-keys{display:grid;grid-template-columns:repeat(3,96px);gap:8px;margin-top:4px}
+  .pk-key{width:96px;height:50px;margin:0;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;
+    font-family:inherit;cursor:pointer;touch-action:manipulation}
+  .pk-say{font-size:15px;font-weight:700;line-height:1.4;margin:0 0 14px;text-align:center;color:#c6d0e6}
+  .pk-say.err{color:#ffb3a7}
+  .pk-say:empty{display:none}
+  .pk-bsub{color:var(--muted);font-size:15px;margin-bottom:16px;white-space:pre-wrap}
+  .pk-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px}
+  @media (orientation: portrait){ .pk-grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+  .pk-cell{height:76px;margin:0;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 4px;min-width:0;
+    font-family:inherit;cursor:pointer}
+  .pk-cell b{font-size:24px;font-weight:900;color:#ffe14d;line-height:1}
+  .pk-cell.f{background:var(--pulled-bg);border-color:#276b3c} .pk-cell.f b{color:#7ee59b}
+  .pk-cell.p{background:var(--missing-bg);border-color:#7d2b22} .pk-cell.p b{color:#ff9d8f}
+  .pk-cell.on{border:2px solid var(--accent)}
+  .pk-cell span{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+  .pk-legend{color:var(--muted);font-size:15px;margin:16px 0;text-align:center}
+  .pk-close{display:block;width:100%;height:54px;margin:0;border-radius:12px;font-size:17px;font-weight:800;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -294,7 +515,9 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.11 · 2026-12-20)
+   Geary's Games: interactive pull sheet  (v5.12 · 2026-12-20)
+   - v5.12 (2026-12-20): packing station view, ?station=pack (Ryan approved the
+     mock-up Dec 20). New code only; the other addresses are exactly as v5.11.
    - v5.11 (2026-12-20): station views and order numbers (Ryan: pull by
      order from two stations, one iPad each). New addresses only; the
      plain address renders, counts and reports exactly as v5.10.
@@ -395,12 +618,13 @@ const CONFIG = {
   REPORT_ENDPOINT: "https://script.google.com/macros/s/AKfycbwDnGZHyvulmnxcOw6qif6lPtLD3u8cp0gy7esiiK-F1eMc73gasLxz9-O38cORQCMDqg/exec",
   REPORT_TO: "ryan@gearysgames.com",
   SOURCES: ["data/sp.json"],  /* v5.3: legacy data/ct.json dropped — CT cards ride sp.json with src badges since 2026-08-29 */
-  REQUIRE_TODAY: true
+  REQUIRE_TODAY: true,
+  PACK_ENDPOINT: "", PACK_SOURCE: "data/pack.json", PACK_DEMO: "data/pack_demo.json"   /* v5.12 */
 };
 
 /* v5.11: station view from the address (?station=bulk / singles / key). Anything else = null =
    the plain page, and then none of the station code below runs. */
-const STATIONS = {bulk:"Bulk station", singles:"Singles station", key:"Order numbers"};
+const STATIONS = {bulk:"Bulk station", singles:"Singles station", key:"Order numbers", pack:"Packing station"};
 const STATION = (() => {
   try{ const s = String(new URLSearchParams(location.search).get("station")||"").trim().toLowerCase();
     return Object.prototype.hasOwnProperty.call(STATIONS, s) ? s : null; }catch(e){ return null; }
@@ -1143,6 +1367,7 @@ function sheetDateText(){
 /* after load: the key page, or a station with nothing to pull. false = carry on as usual
    (a sheet that did not load or is not today's keeps the existing message) */
 function stationScreen(loadedOk){
+  if(STATION === "pack") return packScreen(loadedOk);   // v5.12
   if(!loadedOk) return false;
   if(STATION === "key"){
     listEl.innerHTML = `<div class="keypage">${keyHtml()}</div>`;
@@ -1160,6 +1385,7 @@ function stationInit(){
   const sn = document.createElement("span");
   sn.className = "stname"; sn.textContent = STATIONS[STATION];
   document.querySelector("header .brand").appendChild(sn);
+  if(STATION === "pack"){ packInit(); return; }   // v5.12
   if(STATION === "key") return;
   const kb = document.createElement("button");
   kb.className = "keybtn"; kb.id = "keyBtn"; kb.textContent = "Key";
@@ -1176,6 +1402,663 @@ function stationInit(){
   };
   $("#keyClose").onclick = () => ov.classList.remove("show");
   ov.onclick = e => { if(e.target === ov) ov.classList.remove("show"); };
+}
+
+/* ---- v5.12: packing station view ----
+   Runs only on ?station=pack (packInit from stationInit, packScreen from stationScreen, and one branch in
+   checkForUpdates). It reads CONFIG.PACK_SOURCE (data/pack.json, schema 1, written nightly by the shipping
+   Mac), or CONFIG.PACK_DEMO with &demo=1, and shows one tab per order with how to pack it and the cards to
+   check against the slip. The packer marks each order Fulfilled or Problem; marks are kept on this iPad
+   (localStorage "gg-pack:<date>"). Submit posts the pack report to CONFIG.PACK_ENDPOINT with the packer
+   PIN, only when the endpoint is set and the view is not a demo. Approved wording (copy.json, Dec 20): */
+const PKC = {
+  labels: {
+    "statFulfilled": "Fulfilled",
+    "statProblems": "Problems",
+    "statOrders": "Orders",
+    "howToPack": "How to pack this order",
+    "cardsHeader": "Check against the slip",
+    "fulfilled": "Fulfilled",
+    "problem": "Problem",
+    "packedForHub": "Packed for the hub",
+    "allOrders": "All orders",
+    "submitDone": "Submit Pack Report",
+    "submitOpen": "Submit ({n} to pack)",
+    "sample": "sample",
+    "moreBelow": "more below",
+    "cart": "Cart",
+    "order": "Order",
+    "each": "each",
+    "emptyTitle": "No orders to pack today",
+    "fulfilledAt": "Fulfilled · {t}",
+    "problemBanner": "Problem · {reason}",
+    "problemNotMarked": "Not marked. Goes to Ryan in the daily email.",
+    "change": "Change",
+    "items": "items",
+    "item": "item"
+  },
+  channels: {
+    "MP": "Mana Pool",
+    "WEB": "Web store",
+    "CT": "CardTrader",
+    "CT ZERO": "CardTrader Zero",
+    "TCG": "TCGplayer"
+  },
+  instructions: {
+    "letter_1_4": {"chip": "Letter · 1 stamp", "steps": ["Check each card against the slip: name, set, condition, foil.", "All cards in one penny sleeve, then into a Shipping Shield.", "Shield and slip into a #10 window envelope. The address shows in the window.", "1 stamp, as the slip says. Seal it."]},
+    "letter_5_6": {"chip": "Letter · 2 stamps", "steps": ["Check each card against the slip: name, set, condition, foil.", "All cards in one penny sleeve, then into a Shipping Shield.", "Shield and slip into a #10 window envelope. The address shows in the window.", "2 stamps, as the slip says. Seal it."]},
+    "letter_7_18": {"chip": "Letter · 2 stamps", "steps": ["Check each card against the slip: name, set, condition, foil.", "Cards into a 3 pocket insert, no more than 10 in a pocket.", "Insert and slip into a #10 window envelope. The address shows in the window.", "2 stamps, as the slip says. Seal it."]},
+    "letter_19_30": {"chip": "Letter · 3 stamps", "steps": ["Check each card against the slip: name, set, condition, foil.", "Cards into a 3 pocket insert, no more than 10 in a pocket.", "Insert and slip into a #10 window envelope. The address shows in the window.", "3 stamps, as the slip says. Seal it."]},
+    "letter_over_30": {"chip": "Over 30 cards · no stamps bought", "steps": ["Stop. No stamps were bought for this order.", "Over 30 cards is packed by hand. Ask Ryan."]},
+    "ga": {"chip": "Ground Advantage · label", "steps": ["Check each card against the slip: name, set, condition, foil.", "Cards in a case, or sleeved in a Shield, so nothing slides.", "Into a bubble mailer with the slip.", "Rollo label on the mailer. No stamps."]},
+    "sealed": {"chip": "Ground Advantage · label · sealed", "steps": ["Check each product against the slip: full title and edition.", "Bubble mailer or box, packed so it cannot be crushed.", "Slip inside. Rollo label outside. No stamps."]},
+    "ct": {"chip": "CardTrader Zero · weekly hub shipment", "steps": ["No slip, no stamps and no label for these cards.", "Check each card against this list.", "Pack them together for the CardTrader hub, as today."]},
+    "tcg": {"chip": "Letter · 1 stamp · TCGplayer slip", "steps": ["Use the TCGplayer slip. It printed on its own.", "Check each card against that slip.", "Sleeve and Shield, then a #10 window envelope.", "1 stamp. Seal it."]}
+  },
+  problemSheet: {
+    "title": "What is wrong with order {n}?",
+    "sub": "This order will not be marked fulfilled. Ryan gets it in the daily email.",
+    "reasons": ["Card missing", "Wrong card or version", "Condition worse than listed", "Slip missing or does not match", "No stamps or label", "Other"],
+    "whichCard": "Which card? Optional",
+    "noteLabel": "Note, optional",
+    "cancel": "Cancel",
+    "save": "Save problem"
+  },
+  submitDialog: {
+    "title": "Send the pack report?",
+    "sub": "Fulfilled orders are marked in ShadowPOS by the daily run. Problems go to Ryan by email.",
+    "pinLabel": "Packer PIN",
+    "cancel": "Keep packing",
+    "send": "Send report"
+  },
+  board: {
+    "title": "All orders",
+    "legend": "{f} fulfilled · {p} problem · {o} to pack",
+    "close": "Close"
+  }
+};
+const PK_NEW = {   /* wording the spec added after the mock-up */
+  pickupChip: "Pickup · do not mail",
+  pickupSteps: ["Check each card against the slip.", "Bag the cards with the slip. No envelope, no stamps, no label.",
+    "Set the bag aside for pickup.", "Mark it Ready for Pickup in ShadowPOS, as today."],
+  pickupDone: "Bagged for pickup",
+  holdChip: "Hold · ask Ryan",
+  holdFirst: "Stop. Do not mail this order yet.",
+  holdLast: "Ask Ryan.",
+  hold: {address:"The address failed its check. Ryan confirms it first.",
+    military:"Military address. The label is made by hand.", manual:"Postage for this order is done by hand.",
+    zero:"This order has no cards listed.", units:"The card count does not match the order.",
+    intl:"International address. Ask Ryan about postage.", other:"Ask Ryan before mailing."},
+  tcgHandChip: "TCGplayer · tracked label by hand",
+  tcgHandSteps: ["Tracked label by hand.", "Ask Ryan."],
+  allDone: "All orders are done. Send the report when you are ready.",
+  removeProblem: "Remove problem",
+  lastSent: "Last report sent {time}",
+  off: "Reports are not switched on yet. Keep marking orders in ShadowPOS as today.",
+  demoSent: "Demo. Nothing was sent.",
+  sent: "Pack report sent.",
+  wrongPin: "Wrong PIN. Try again.",
+  locked: "Too many wrong tries today. Tell Ryan.",
+  notConfirmed: "Could not confirm the report was received. Try again.",
+  notReady: "Pack details are not ready yet",
+  notReadySub: "They arrive with the morning pull sheet. This screen checks again by itself.",
+  newSheet: "A new sheet was published. Tap here to refresh.",
+  demoBanner: "Demo. Sample orders and sample prices. Nothing is sent."
+};
+const PK = {
+  demo: false, data: null, orders: [], state: null, open: null, sig: undefined, notReady: null,
+  lockUntil: 0, prompt: false, port: false, mem: {}, sheet: null, pin: "", sending: false, scrollFor: null
+};
+const PK_SVG = {
+  check: (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12.5 10 17.5 19 7"></polyline></svg>`,
+  env: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"></rect><polyline points="3.5 7 12 13 20.5 7"></polyline></svg>`,
+  box: (s, c, w) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"></path><polyline points="3.5 7.5 12 11.5 20.5 7.5"></polyline><line x1="12" y1="11.5" x2="12" y2="20.5"></line><line x1="7.8" y1="5.5" x2="16.2" y2="9.5"></line></svg>`,
+  bag: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"></path><path d="M9 10V6.5a3 3 0 0 1 6 0V10"></path></svg>`,
+  stop: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd7d1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="7.5" x2="12" y2="13"></line><line x1="12" y1="16.5" x2="12" y2="16.6"></line></svg>`,
+  back: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8ecf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7z"></path><line x1="11.5" y1="9" x2="17.5" y2="15"></line><line x1="17.5" y1="9" x2="11.5" y2="15"></line></svg>`
+};
+
+/* ---------- small helpers ---------- */
+const pkL = PKC.labels;
+function pkPl(n, word, many){ return n + " " + (n === 1 ? word : (many || word + "s")); }
+function pkMoney(x){ return "$" + Number(x).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function pkNum(x){ return (typeof x === "number" && isFinite(x)) ? x : null; }
+function pkTime(iso){
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
+}
+function pkDateText(ds){
+  const d = new Date(String(ds||"") + "T00:00:00");
+  return isNaN(d) ? String(ds||"") : d.toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric", year:"numeric"});
+}
+function pkKey(o){ return (o.n !== null ? o.n : o.kind) + "|" + o.code; }
+function pkMark(o){ return (PK.state && PK.state.orders[pkKey(o)]) || null; }
+function pkSealed(o){ return o.sealed || o.lines.some(l => l.sealed); }
+function pkCount(o){ return pkSealed(o) ? pkPl(o.units, pkL.item, pkL.items) : pkPl(o.units, "card"); }
+function pkIsFoil(l){ const f = String(l.finish||"").toUpperCase(); return f.includes("FOIL") && !/NON[\s-]?FOIL/.test(f); }
+/* the tab and board name for an order; the long name is for the Submit rows */
+function pkTabCode(o){ return o.kind === "ctzero" ? "Zero" : (o.kind === "tcg" ? String(o.code).slice(-5) : o.code); }
+function pkName(o){
+  if(o.kind === "tcg") return PKC.channels.TCG + " " + o.code;
+  if(o.kind === "ctzero") return PKC.channels["CT ZERO"];
+  return pkL.order + " " + (o.n !== null ? o.n + " " : "") + o.code;
+}
+function pkShort(o){ return o.kind === "tcg" ? PKC.channels.TCG + " " + o.code : (o.kind === "ctzero" ? PKC.channels["CT ZERO"] : String(o.n !== null ? o.n : o.code)); }
+function pkList(a){ return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+function pkEl(tag, cls, html){ const e = document.createElement(tag); if(cls) e.className = cls; if(html != null) e.innerHTML = html; return e; }
+
+/* ---------- data: pack.json (schema 1); unknown keys ignored, missing optional keys tolerated ---------- */
+function pkNormLine(l){
+  l = (l && typeof l === "object") ? l : {};
+  const s = v => (v == null ? "" : String(v));
+  return {name:s(l.name), num:s(l.num), set:s(l.set), setcode:s(l.setcode), year:s(l.year), rarity:s(l.rarity).toUpperCase(),
+    cond:s(l.cond), finish:s(l.finish), qty:Math.max(1, parseInt(l.qty,10) || 1), price:pkNum(l.price), img:s(l.img),
+    sealed:l.sealed === true, cart:s(l.cart)};
+}
+function pkNormOrder(o){
+  const lines = Array.isArray(o.lines) ? o.lines.map(pkNormLine) : [];
+  const n = (typeof o.n === "number" && Number.isInteger(o.n)) ? o.n : null;
+  const units = (typeof o.units === "number" && isFinite(o.units) && o.units >= 0) ? o.units : lines.reduce((t,l) => t + l.qty, 0);
+  return {n, code:String(o.code == null ? "?" : o.code), src:normSrc(o.src, 2), kind:String(o.kind||"").toLowerCase(),
+    pack:o.pack == null ? null : String(o.pack), stamps:pkNum(o.stamps), sealed:o.sealed === true,
+    hold:o.hold == null || o.hold === "" ? null : String(o.hold), holdText:o.holdText ? String(o.holdText) : "",
+    units, total:pkNum(o.total), lines};
+}
+function pkRank(o){ return o.n !== null ? 0 : (o.kind === "tcg" ? 2 : (o.kind === "ctzero" ? 3 : 1)); }
+function pkSetData(j){
+  PK.data = j;
+  PK.orders = j.orders.filter(o => o && typeof o === "object").map(pkNormOrder)
+    .map((o, i) => ({o, i})).sort((a, b) => (pkRank(a.o) - pkRank(b.o)) || (a.o.n !== null && b.o.n !== null ? a.o.n - b.o.n : 0) || (a.i - b.i))
+    .map(x => x.o);
+  PK.state = pkReadState(j.date);
+  const keys = PK.orders.map(pkKey);
+  Object.keys(PK.state.orders).forEach(k => { if(!keys.includes(k)) delete PK.state.orders[k]; });
+  if(!keys.includes(PK.open)) PK.open = keys.includes(PK.state.open) ? PK.state.open : (keys[0] || null);
+}
+function pkSig(j){ return [j.date, j.generatedAt, (j.orders||[]).length].join(":"); }
+async function pkFetch(){
+  const url = PK.demo ? CONFIG.PACK_DEMO : CONFIG.PACK_SOURCE;
+  let r;
+  try{ r = await fetch(url + "?t=" + Date.now(), {cache:"no-store"}); }catch(e){ return {err:"network"}; }
+  if(!r.ok) return {err:"missing", sig:"http:" + r.status};
+  let j;
+  try{ j = await r.json(); }catch(e){ return {err:"unreadable", sig:"unreadable"}; }
+  if(!j || typeof j !== "object" || Array.isArray(j)) return {err:"unreadable", sig:"unreadable"};
+  if(j.schema !== 1) return {err:"schema", sig:"schema:" + j.schema};
+  if(!Array.isArray(j.orders) || typeof j.date !== "string") return {err:"unreadable", sig:"unreadable"};
+  if(!PK.demo && j.date !== todayStr()) return {err:"date", sig:pkSig(j)};
+  return {data:j, sig:pkSig(j)};
+}
+async function pkLoad(){
+  const res = await pkFetch();
+  if(res.err === "network" && PK.data) return;     // a hiccup never drops a screen that works
+  PK.sig = res.sig;
+  if(res.err){ PK.notReady = res.err; PK.data = null; PK.orders = []; }
+  else { PK.notReady = null; pkSetData(res.data); }
+  packRender();
+}
+
+/* ---------- progress on this iPad: {v:1, date, orders:{"<n or kind>|<code>":{status, at, reason, card, note}}, lastSent, open} ---------- */
+function pkPrefix(){ return PK.demo ? "gg-pack-demo:" : "gg-pack:"; }
+function pkReadState(date){
+  const key = pkPrefix() + date;
+  let raw = null;
+  try{
+    const drop = [];
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(pkPrefix()) === 0 && k !== key) drop.push(k);
+    }
+    drop.forEach(k => localStorage.removeItem(k));
+    raw = localStorage.getItem(key);
+  }catch(e){ raw = null; }
+  if(raw == null) raw = PK.mem[key] || null;
+  let s = null;
+  try{ s = JSON.parse(raw); }catch(e){ s = null; }
+  if(!s || s.v !== 1 || s.date !== date || !s.orders || typeof s.orders !== "object")
+    s = {v:1, date, orders:{}, lastSent:null, open:null};
+  return s;
+}
+function pkSave(){
+  if(!PK.state || !PK.data) return;
+  PK.state.open = PK.open;
+  const key = pkPrefix() + PK.data.date, val = JSON.stringify(PK.state);
+  PK.mem[key] = val;
+  try{ localStorage.setItem(key, val); }catch(e){}
+}
+
+/* ---------- what the screen says for each order ---------- */
+function pkInstr(o){
+  const I = PKC.instructions, std = (k, icon) => ({chip:I[k].chip, steps:I[k].steps, icon});
+  const hold = r => ({chip:PK_NEW.holdChip, steps:[PK_NEW.holdFirst, o.holdText || PK_NEW.hold[r] || PK_NEW.hold.other, PK_NEW.holdLast], icon:PK_SVG.stop, hold:true});
+  if(o.hold && o.hold !== "over30") return hold(o.hold);
+  if(o.hold === "over30") return std("letter_over_30", PK_SVG.env);
+  if(o.kind === "ctzero") return Object.assign(std("ct", PK_SVG.box(22, "#fff", 2)), {done:pkL.packedForHub});
+  if(o.kind === "tcg"){
+    if(o.stamps === null) return {chip:PK_NEW.tcgHandChip, steps:PK_NEW.tcgHandSteps, icon:PK_SVG.env};
+    const st = pkPl(o.stamps, "stamp");
+    return {chip:"Letter · " + st + " · TCGplayer slip", steps:I.tcg.steps.slice(0, -1).concat(st + ". Seal it."), icon:PK_SVG.env};
+  }
+  if(o.kind === "pickup") return {chip:PK_NEW.pickupChip, steps:PK_NEW.pickupSteps, icon:PK_SVG.bag, done:PK_NEW.pickupDone};
+  if(o.kind === "ga") return std(o.sealed ? "sealed" : "ga", PK_SVG.box(22, "#fff", 2));
+  if(o.kind === "letter"){
+    const k = {"shield|1":"letter_1_4", "shield|2":"letter_5_6", "insert|2":"letter_7_18", "insert|3":"letter_19_30"}[o.pack + "|" + o.stamps];
+    if(k) return std(k, PK_SVG.env);
+  }
+  return hold("other");   /* a kind or pack the page does not know: never guess the postage */
+}
+
+/* ---------- render ---------- */
+function pkCounts(){
+  let f = 0, p = 0;
+  PK.orders.forEach(o => { const m = pkMark(o); if(m && m.status === "fulfilled") f++; else if(m && m.status === "problem") p++; });
+  return {f, p, n:PK.orders.length, open:PK.orders.length - f - p};
+}
+function packRender(){
+  PK.port = window.innerHeight > window.innerWidth;
+  const ready = !!PK.data;
+  const c = ready ? pkCounts() : {f:0, p:0, n:0, open:0};
+  $("#ovPulled").textContent = c.f;
+  $("#ovMissing").textContent = c.p;
+  $("#ovTotal").textContent = c.n;
+  const pct = c.n ? Math.round((c.f + c.p) / c.n * 100) : 0;
+  $("#ovBar").style.width = pct + "%";
+  $("#ovPct").textContent = pct + "%";
+  if(ready){
+    const srcs = [...new Set(PK.orders.map(o => o.src))].filter(s => s && s !== "CT ZERO" && s !== "TCG").sort();
+    $("#dateLabel").textContent = pkDateText(PK.data.date) + (srcs.length ? "  ·  " + srcs.join(" + ") : "");
+  } else if(PK.notReady){
+    $("#dateLabel").textContent = sheetDateText();
+  }
+  pkRenderTabs();
+  pkRenderMain();
+  pkRenderFooter(c);
+}
+function pkRenderTabs(){
+  const strip = $("#pkStrip");
+  strip.innerHTML = "";
+  if(!PK.data){ pkFades(); return; }
+  PK.orders.forEach(o => {
+    const k = pkKey(o), m = pkMark(o), st = m ? (m.status === "fulfilled" ? "f" : "p") : "";
+    const t = pkEl("button", "pk-tab" + (st ? " " + st : "") + (k === PK.open ? " on" : ""));
+    t.type = "button"; t.dataset.k = k;
+    const chip = o.kind === "tcg" ? `<span class="pk-tchip tcg">TCG</span>`
+      : (o.kind === "ctzero" ? `<span class="pk-tchip ct">CT</span>` : `<span class="pk-tchip">${o.n !== null ? o.n : "?"}</span>`);
+    const badge = o.kind === "ctzero" ? `<span class="pk-mini cnt">${esc(pkPl(o.units, "card"))}</span>`
+      : `<span class="pk-mini m-${srcKey(o.src)}">${esc(o.src)}</span>`;
+    const mark = st === "f" ? `<span class="pk-mark f">${PK_SVG.check(13, "#fff")}</span>` : (st === "p" ? `<span class="pk-mark p">!</span>` : "");
+    t.innerHTML = `${chip}<span class="pk-tr"><span class="pk-tcode">${esc(pkTabCode(o))}</span>${badge}</span>${mark}`;
+    t.onclick = () => pkOpen(k);
+    strip.appendChild(t);
+    const code = t.querySelector(".pk-tcode");
+    if(code.scrollWidth > code.parentNode.clientWidth) code.classList.add("tight");
+  });
+  const on = strip.querySelector(".pk-tab.on");
+  if(on){
+    const left = on.offsetLeft - strip.offsetLeft, right = left + on.offsetWidth;
+    if(PK.scrollFor !== PK.open || left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth)
+      strip.scrollLeft = Math.max(0, left - (strip.clientWidth - on.offsetWidth) / 2);
+    PK.scrollFor = PK.open;
+  }
+  pkFades();
+}
+function pkFades(){
+  const s = $("#pkStrip");
+  $("#pkFadeL").classList.toggle("show", s.scrollLeft > 1);
+  $("#pkFadeR").classList.toggle("show", s.scrollLeft + s.clientWidth < s.scrollWidth - 1);
+}
+function pkMsg(title, sub){
+  listEl.innerHTML = "";
+  const e = pkEl("div", "pk-empty");
+  e.appendChild(pkEl("b", "", esc(title)));
+  sub.forEach(t => e.appendChild(pkEl("span", "", esc(t))));
+  listEl.appendChild(e);
+}
+function pkRenderMain(){
+  if(!PK.data){ if(PK.notReady) pkMsg(PK_NEW.notReady, [sheetDateText(), PK_NEW.notReadySub]); return; }
+  const o = PK.orders.find(x => pkKey(x) === PK.open);
+  if(!o){ pkMsg(pkL.emptyTitle, [pkDateText(PK.data.date)]); return; }
+  const prev = listEl.querySelector(".pk-scroll"), keep = prev && prev.dataset.k === PK.open ? prev.scrollTop : 0;
+  const ins = pkInstr(o), m = pkMark(o), all = pkCounts().open === 0;
+  const main = pkEl("div", "pk-main" + (PK.port ? " port" : ""));
+  /* summary: order chip, cart line, count and total, channel badge */
+  const chipCls = o.kind === "tcg" ? " tcg" : (o.kind === "ctzero" ? " ct" : "");
+  const chipTxt = o.kind === "tcg" ? "TCG" : (o.kind === "ctzero" ? "CT" : (o.n !== null ? o.n : "?"));
+  const l1 = o.kind === "tcg" ? `<span>${esc(pkL.order)}</span> ${esc(o.code)}`
+    : (o.kind === "ctzero" ? esc(PKC.channels["CT ZERO"]) : `<span>${esc(pkL.cart)}</span> ${esc(o.code)}`);
+  let l2 = pkCount(o) + (o.kind === "ctzero" ? " · " + pkPl(o.lines.length, "line") : "");
+  if(o.total !== null) l2 += " · " + pkMoney(o.total);
+  const sample = PK.data.sample === true && o.total !== null ? `<span class="pk-sample">${esc(pkL.sample)}</span>` : "";
+  const tag = (o.kind === "tcg" || o.kind === "ctzero") ? "" : `<div class="pk-tag m-${srcKey(o.src)}">${esc(o.src)}</div>`;
+  const sum = pkEl("div", "pk-sum", `<div class="pk-oc${chipCls}"><small>${esc(pkL.order)}</small><b>${esc(chipTxt)}</b></div>`
+    + `<div class="pk-sb"><div class="pk-l1">${l1}</div><div class="pk-l2"><span>${esc(l2)}</span>${sample}</div></div>`
+    + (PK.port ? "" : tag));
+  const ship = pkEl("div", "pk-ship" + (ins.hold ? " hold" : ""), ins.icon + `<span>${esc(ins.chip)}</span>`);
+  const cap = t => pkEl("div", "pk-cap", `<span>${esc(t)}</span><i></i>`);
+  const steps = pkEl("div", "pk-steps", ins.steps.map((s, i) => `<div class="pk-step"><b>${i + 1}</b><span>${esc(s)}</span></div>`).join(""));
+  /* the two buttons */
+  const btns = pkEl("div", "pk-btns");
+  const done = pkEl("button", "pk-done" + (m && m.status === "fulfilled" ? " on" : ""));
+  done.type = "button"; done.id = "pkDone";
+  const dl = m && m.status === "fulfilled" ? pkL.fulfilledAt.replace("{t}", pkTime(m.at)) : (ins.done || pkL.fulfilled);
+  done.innerHTML = PK_SVG.check(24, m && m.status === "fulfilled" ? "#fff" : "#d6ffe4") + `<span>${esc(dl)}</span>`;
+  done.onclick = () => pkDoneTap(o);
+  const prob = pkEl("button", "pk-prob" + (m && m.status === "problem" ? " on" : ""));
+  prob.type = "button"; prob.id = "pkProblem";
+  prob.innerHTML = `<span>${esc(pkL.problem)}</span>` + (m && m.status === "problem" ? `<u>${esc(pkL.change)}</u>` : "");
+  prob.onclick = () => pkProblemTap(o);
+  btns.appendChild(done); btns.appendChild(prob);
+  const alld = all ? pkEl("div", "pk-alldone", esc(PK_NEW.allDone)) : null;
+  /* card rows, with the problem banner on top */
+  const right = pkEl("div", "pk-right"), scroll = pkEl("div", "pk-scroll"), more = pkEl("div", "pk-more", `<span>${esc(pkL.moreBelow)}</span>`);
+  scroll.dataset.k = PK.open;
+  if(m && m.status === "problem"){
+    const b = pkEl("div", "pk-pban");
+    b.appendChild(pkEl("b", "", esc(pkL.problemBanner.replace("{reason}", m.reason || "") + (m.card ? " · " + m.card : ""))));
+    if(m.note) b.appendChild(pkEl("q", "", esc(m.note)));
+    b.appendChild(pkEl("small", "", esc(pkL.problemNotMarked)));
+    scroll.appendChild(b);
+  }
+  scroll.appendChild(cap(pkL.cardsHeader + " · " + pkCount(o) + (o.kind === "ctzero" ? " · " + pkPl(o.lines.length, "line") : "")));
+  o.lines.forEach((l, i) => scroll.appendChild(pkRow(l, i % 2 === 1, o.kind === "ctzero")));
+  right.appendChild(scroll); right.appendChild(more);
+  if(PK.port){
+    const pl = pkEl("div", "pk-pl"), pr = pkEl("div", "pk-pr"), panel = pkEl("div", "pk-panel");
+    pl.appendChild(sum);
+    const row = pkEl("div", "pk-shiprow"); row.appendChild(ship); if(tag) row.insertAdjacentHTML("beforeend", tag);
+    pl.appendChild(row);
+    pr.appendChild(cap(pkL.howToPack)); pr.appendChild(steps);
+    panel.appendChild(pl); panel.appendChild(pr);
+    main.appendChild(panel); main.appendChild(right);
+    if(alld) main.appendChild(alld);
+    main.appendChild(btns);
+  } else {
+    const left = pkEl("div", "pk-left");
+    [sum, ship, cap(pkL.howToPack), steps, pkEl("div", "pk-gap")].forEach(e => left.appendChild(e));
+    if(alld) left.appendChild(alld);
+    left.appendChild(btns);
+    main.appendChild(left); main.appendChild(right);
+  }
+  listEl.innerHTML = "";
+  listEl.appendChild(main);
+  scroll.scrollTop = keep;
+  const upd = () => more.classList.toggle("show", scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 4);
+  scroll.onscroll = upd; upd();
+}
+function pkRow(l, alt, ct){
+  const row = pkEl("div", "pk-row" + (alt ? " alt" : ""));
+  const th = pkEl("div", "pk-th" + (l.sealed ? " sealed" : ""), l.sealed ? PK_SVG.box(34, "#c6d0e6", 1.8) + "<span>SEALED</span>" : "");
+  if(l.img){
+    const im = document.createElement("img");
+    im.alt = ""; im.loading = "lazy";
+    im.onload = () => im.classList.add("ok");
+    im.onerror = () => im.remove();      /* the stand in box stays: never a broken image icon */
+    im.src = l.img;
+    th.appendChild(im);
+  }
+  row.appendChild(th);
+  row.appendChild(pkEl("div", "pk-q" + (l.qty >= 2 ? " many" : ""), String(l.qty)));
+  const parts = [];
+  if(l.setcode && !l.sealed) parts.push(`<b>${esc(l.setcode)}</b>`);
+  if(l.set) parts.push(`<i>${esc(l.set)}</i>`);
+  if(l.year) parts.push(`<span>(${esc(l.year)})</span>`);
+  if(RARITY_NAMES[l.rarity]) parts.push(`<em class="pk-rar r${l.rarity}" title="${RARITY_NAMES[l.rarity]}">${esc(l.rarity)}</em>`);
+  const cp = l.cond.split(",").map(s => s.trim()).filter(Boolean);
+  let chips = "";
+  if(l.sealed) chips = `<span class="pk-chip">${esc(cp.length ? cp[cp.length - 1] : "Sealed")}</span>`;
+  else {
+    cp.forEach((p, i) => {
+      const last = i === cp.length - 1;
+      chips += `<span class="pk-chip${last ? (/^near mint$/i.test(p) ? "" : " worse") : " var"}">${esc(p)}</span>`;
+    });
+    chips += pkIsFoil(l) ? `<span class="pk-chip foil">Foil</span>` : `<span class="pk-chip nf">Nonfoil</span>`;
+  }
+  const info = pkEl("div", "pk-info",
+    `<div class="pk-nm">${esc(l.name)}${l.num ? ` <small>#${esc(l.num)}</small>` : ""}</div>`
+    + (parts.length ? `<div class="pk-set">${parts.join(" ")}</div>` : "")
+    + `<div class="pk-chips">${chips}</div>`
+    + (ct && l.cart ? `<div class="pk-cart">${esc(pkL.cart)} ${esc(l.cart)}</div>` : ""));
+  row.appendChild(info);
+  const pr = pkEl("div", "pk-price");
+  if(l.price !== null){
+    if(l.qty >= 2) pr.appendChild(pkEl("small", "", esc(`${l.qty} x ${pkMoney(l.price)} ${pkL.each}`)));
+    pr.appendChild(pkEl("b", "", esc(pkMoney(Math.round(l.price * l.qty * 100) / 100))));
+  }
+  row.appendChild(pr);
+  return row;
+}
+function pkRenderFooter(c){
+  const sum = $("#pkSum"), all = $("#pkAll"), sub = $("#pkSubmit");
+  const hidden = !PK.data;
+  all.classList.toggle("hide", hidden); sub.classList.toggle("hide", hidden);
+  if(hidden){ sum.innerHTML = ""; return; }
+  const done = c.f + c.p;
+  sum.innerHTML = c.n ? `<b>${done}</b> of ${c.n} done · <span class="m">${esc(pkPl(c.p, "problem"))}</span> · ${c.open} to pack`
+    : esc(pkPl(0, "order"));
+  if(PK.state.lastSent) sum.insertAdjacentHTML("beforeend", `<small>${esc(PK_NEW.lastSent.replace("{time}", pkTime(PK.state.lastSent)))}</small>`);
+  all.disabled = !c.n;
+  sub.textContent = c.open > 0 ? pkL.submitOpen.replace("{n}", c.open) : pkL.submitDone;
+  sub.classList.toggle("open", c.open > 0 && done > 0);
+  sub.disabled = done === 0;
+}
+
+/* ---------- actions ---------- */
+function pkOpen(k){ PK.open = k; pkSave(); packRender(); }
+function pkNextOpen(k){
+  const keys = PK.orders.map(pkKey), i = keys.indexOf(k);
+  for(let j = 1; j < keys.length; j++){
+    const o = PK.orders[(i + j) % keys.length];
+    if(!pkMark(o)) return pkKey(o);
+  }
+  return null;
+}
+function pkLocked(){ return Date.now() < PK.lockUntil; }
+function pkDoneTap(o){
+  if(pkLocked()) return;
+  PK.lockUntil = Date.now() + 700;     /* a double tap must never mark two orders */
+  const k = pkKey(o), m = pkMark(o);
+  if(m && m.status === "fulfilled") delete PK.state.orders[k];      /* tap again: the mark comes off, no move */
+  else {
+    PK.state.orders[k] = {status:"fulfilled", at:new Date().toISOString()};
+    const next = pkNextOpen(k);
+    if(next) PK.open = next;
+  }
+  pkSave(); packRender();
+}
+function pkProblemTap(o){
+  if(pkLocked()) return;
+  pkOpenProblem(o);
+}
+
+/* Problem sheet */
+let pkProb = null;   /* {o, reason, card, had} while the sheet is open */
+function pkOpenProblem(o){
+  const m = pkMark(o), had = !!(m && m.status === "problem");
+  pkProb = {o, reason:had ? m.reason : "", card:had ? (m.card || "") : "", had};
+  $("#pkProbTitle").textContent = PKC.problemSheet.title.replace("{n}", o.n !== null ? o.n : pkShort(o));
+  $("#pkNote").value = had ? (m.note || "") : "";
+  const names = [...new Set(o.lines.map(l => l.name).filter(Boolean))];
+  const cards = $("#pkCards"); cards.innerHTML = "";
+  names.forEach(nm => {
+    const b = pkEl("button", "pk-pick", esc(nm)); b.type = "button"; b.dataset.v = nm;
+    b.onclick = () => { pkProb.card = pkProb.card === nm ? "" : nm; pkProbPaint(); };
+    cards.appendChild(b);
+  });
+  $("#pkCardsFld").style.display = names.length ? "" : "none";
+  $("#pkRemove").style.display = had ? "" : "none";
+  pkProbPaint();
+  $("#pkProbOv").classList.add("show");
+}
+function pkProbPaint(){
+  document.querySelectorAll("#pkReasons .pk-reason").forEach(b => b.classList.toggle("on", b.dataset.v === pkProb.reason));
+  document.querySelectorAll("#pkCards .pk-pick").forEach(b => b.classList.toggle("on", b.dataset.v === pkProb.card));
+  $("#pkProbSave").disabled = !pkProb.reason;
+}
+function pkCloseProblem(){ $("#pkProbOv").classList.remove("show"); pkProb = null; }
+function pkSaveProblem(remove){
+  if(!pkProb || (!remove && !pkProb.reason)) return;
+  const k = pkKey(pkProb.o);
+  if(remove) delete PK.state.orders[k];
+  else PK.state.orders[k] = {status:"problem", at:new Date().toISOString(), reason:pkProb.reason, card:pkProb.card,
+    note:String($("#pkNote").value || "").trim().slice(0, 200)};
+  PK.lockUntil = Date.now() + 700;
+  pkCloseProblem(); pkSave(); packRender();
+}
+
+/* Submit dialog */
+function pkOn(){ return PK.demo || !!CONFIG.PACK_ENDPOINT; }
+function pkOpenSubmit(){
+  if(!PK.data) return;
+  const f = [], p = [], open = [];
+  PK.orders.forEach(o => { const m = pkMark(o); (m ? (m.status === "fulfilled" ? f : p) : open).push(o); });
+  const rows = [];
+  if(f.length) rows.push(["ok", f.length + " fulfilled",
+    (f.length === 1 && f[0].n !== null ? pkL.order + " " : (f.some(o => o.n !== null) ? "Orders " : "")) + pkList(f.map(pkShort))]);
+  if(p.length) rows.push(["problem", pkPl(p.length, "problem"), p.map(o => pkName(o) + " · " + (pkMark(o).reason || "")).join("; ")]);
+  if(open.length) rows.push(["open", open.length + " not packed yet", open.length === 1
+    ? pkName(open[0]) + " · stays open, send it later"
+    : pkList(open.map(pkName)) + " · stay open, send them later"]);
+  $("#pkSRows").innerHTML = rows.map(r => `<div class="pk-srow"><i class="${r[0]}"></i><div><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div></div>`).join("");
+  PK.pin = ""; PK.sending = false;
+  $("#pkPin").style.display = pkOn() ? "" : "none";
+  pkSay(pkOn() ? "" : PK_NEW.off, false);
+  pkPinPaint();
+  $("#pkSubOv").classList.add("show");
+}
+function pkSay(t, err){ const e = $("#pkSay"); e.textContent = t; e.classList.toggle("err", !!err); }
+function pkPinPaint(){
+  const n = Math.min(8, Math.max(4, PK.pin.length));
+  $("#pkDots").innerHTML = Array.from({length:n}, (_, i) => `<div class="pk-dot">${i < PK.pin.length ? "<i></i>" : ""}</div>`).join("");
+  $("#pkSend").disabled = !pkOn() || PK.sending || PK.pin.length < 4;
+}
+function pkKeyTap(d){
+  if(PK.sending) return;
+  if(d === "del") PK.pin = PK.pin.slice(0, -1);
+  else if(PK.pin.length < 8) PK.pin += d;
+  pkSay("", false);
+  pkPinPaint();
+}
+function pkCloseSubmit(){ $("#pkSubOv").classList.remove("show"); PK.pin = ""; PK.sending = false; pkPinPaint(); }
+function pkSent(msg){
+  PK.state.lastSent = new Date().toISOString();
+  pkSave(); pkCloseSubmit(); packRender(); toast(msg);
+}
+async function pkSend(){
+  if(!pkOn() || PK.sending || PK.pin.length < 4) return;
+  if(PK.demo){ pkSent(PK_NEW.demoSent); return; }           /* demo: no request at all */
+  PK.sending = true; pkPinPaint();
+  const payload = packBuildReport(PK.pin);
+  let ans = null;
+  try{
+    const r = await fetch(CONFIG.PACK_ENDPOINT, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify(payload)});
+    if(r.ok){ try{ ans = JSON.parse(await r.text()); }catch(e){ ans = null; } }
+  }catch(e){ ans = null; }
+  PK.sending = false;
+  if(ans && ans.ok === true){ pkSent(PK_NEW.sent); return; }   /* only ok:true counts as sent */
+  if(ans && ans.ok === false && ans.error === "pin"){ PK.pin = ""; pkSay(PK_NEW.wrongPin, true); }
+  else if(ans && ans.ok === false && ans.error === "locked"){ PK.pin = ""; pkSay(PK_NEW.locked, true); }
+  else pkSay(PK_NEW.notConfirmed, true);
+  pkPinPaint();
+}
+/* the pack report; the PIN goes in the request only, never in storage or the console */
+function packBuildReport(pin){
+  const orders = [], notPacked = [];
+  let f = 0, p = 0;
+  PK.orders.forEach(o => {
+    const m = pkMark(o), base = {n:o.n, code:o.code, kind:o.kind};
+    if(m && m.status === "fulfilled"){ f++; orders.push(Object.assign(base, {status:"fulfilled", at:m.at})); }
+    else if(m && m.status === "problem"){ p++;
+      orders.push(Object.assign(base, {status:"problem", at:m.at, reason:m.reason || "", card:m.card || "", note:m.note || ""})); }
+    else notPacked.push(base);
+  });
+  return {kind:"pack", v:1, store:CONFIG.STORE_NAME, date:PK.data ? PK.data.date : todayStr(), station:"pack",
+    submittedAt:new Date().toISOString(), pin:String(pin == null ? "" : pin),
+    counts:{orders:PK.orders.length, fulfilled:f, problems:p, notPacked:notPacked.length}, orders, notPacked};
+}
+
+/* All orders board */
+function pkOpenBoard(){
+  if(!PK.data || !PK.orders.length) return;
+  const c = pkCounts();
+  $("#pkBoardSub").textContent = pkDateText(PK.data.date) + "  ·  " + pkPl(c.n, "order");
+  const g = $("#pkGrid"); g.innerHTML = "";
+  PK.orders.forEach(o => {
+    const k = pkKey(o), m = pkMark(o);
+    const b = pkEl("button", "pk-cell" + (m ? (m.status === "fulfilled" ? " f" : " p") : "") + (k === PK.open ? " on" : ""));
+    b.type = "button"; b.dataset.k = k;
+    const big = o.kind === "tcg" ? "TCG" : (o.kind === "ctzero" ? "CT" : (o.n !== null ? o.n : "?"));
+    b.innerHTML = `<b>${esc(big)}</b><span>${esc(pkTabCode(o))}<em class="pk-mini m-${srcKey(o.src)}">${esc(o.kind === "ctzero" ? "CT" : o.src)}</em></span>`;
+    b.onclick = () => { $("#pkBoardOv").classList.remove("show"); pkOpen(k); };
+    g.appendChild(b);
+  });
+  $("#pkLegend").textContent = PKC.board.legend.replace("{f}", c.f).replace("{p}", c.p).replace("{o}", c.open);
+  $("#pkBoardOv").classList.add("show");
+}
+
+/* ---------- hooks called from the v5.11 station code ---------- */
+function packInit(){
+  try{ PK.demo = new URLSearchParams(location.search).get("demo") === "1"; }catch(e){ PK.demo = false; }
+  const ls = document.querySelectorAll("header .overall .stat .l");
+  [pkL.statFulfilled, pkL.statProblems, pkL.statOrders].forEach((t, i) => { if(ls[i]) ls[i].textContent = t; });
+  if(PK.demo) document.querySelector("header").insertAdjacentElement("afterend", pkEl("div", "pk-demo", esc(PK_NEW.demoBanner)));
+  tabsEl.innerHTML = `<div class="pk-strip" id="pkStrip"></div><div class="pk-fade l" id="pkFadeL"></div><div class="pk-fade r" id="pkFadeR"></div>`;
+  $("#pkStrip").addEventListener("scroll", pkFades, {passive:true});
+  const ft = $("footer");
+  ft.insertAdjacentHTML("beforeend", `<div class="pk-fsum" id="pkSum"></div>`
+    + `<button type="button" class="pk-all hide" id="pkAll">${esc(pkL.allOrders)}</button>`
+    + `<button type="button" class="pk-sub hide" id="pkSubmit">${esc(pkL.submitDone)}</button>`);
+  const P = PKC.problemSheet, D = PKC.submitDialog, B = PKC.board;
+  document.body.insertAdjacentHTML("beforeend",
+    `<div class="pk-ov" id="pkProbOv"><div class="pk-mod"><h2 id="pkProbTitle"></h2><p>${esc(P.sub)}</p>`
+    + `<div class="pk-reasons" id="pkReasons">${P.reasons.map(r => `<button type="button" class="pk-reason" data-v="${esc(r)}">${esc(r)}</button>`).join("")}</div>`
+    + `<div class="pk-fld" id="pkCardsFld"><span class="pk-lbl">${esc(P.whichCard)}</span><div class="pk-cards" id="pkCards"></div></div>`
+    + `<div class="pk-fld"><label class="pk-lbl" for="pkNote">${esc(P.noteLabel)}</label><textarea class="pk-note" id="pkNote" rows="2" maxlength="200"></textarea></div>`
+    + `<div class="pk-mbtns"><button type="button" id="pkProbCancel">${esc(P.cancel)}</button><button type="button" class="go red" id="pkProbSave">${esc(P.save)}</button></div>`
+    + `<button type="button" class="pk-rm" id="pkRemove">${esc(PK_NEW.removeProblem)}</button></div></div>`
+    + `<div class="pk-ov" id="pkSubOv"><div class="pk-mod sub"><h2>${esc(D.title)}</h2><p>${esc(D.sub)}</p><div class="pk-srows" id="pkSRows"></div>`
+    + `<div class="pk-pin" id="pkPin"><span class="pk-lbl">${esc(D.pinLabel)}</span><div class="pk-dots" id="pkDots"></div><div class="pk-keys">`
+    + "123456789".split("").map(d => `<button type="button" class="pk-key" data-d="${d}">${d}</button>`).join("")
+    + `<div></div><button type="button" class="pk-key" data-d="0">0</button><button type="button" class="pk-key" data-d="del" aria-label="Clear">${PK_SVG.back}</button></div></div>`
+    + `<div class="pk-say" id="pkSay"></div>`
+    + `<div class="pk-mbtns"><button type="button" id="pkKeep">${esc(D.cancel)}</button><button type="button" class="go" id="pkSend">${esc(D.send)}</button></div></div></div>`
+    + `<div class="pk-ov" id="pkBoardOv"><div class="pk-mod board"><h2>${esc(B.title)}</h2><div class="pk-bsub" id="pkBoardSub"></div>`
+    + `<div class="pk-grid" id="pkGrid"></div><div class="pk-legend" id="pkLegend"></div><button type="button" class="pk-close" id="pkBoardClose">${esc(B.close)}</button></div></div>`);
+  document.querySelectorAll("#pkReasons .pk-reason").forEach(b => { b.onclick = () => { pkProb.reason = b.dataset.v; pkProbPaint(); }; });
+  $("#pkProbCancel").onclick = pkCloseProblem;
+  $("#pkProbSave").onclick = () => pkSaveProblem(false);
+  $("#pkRemove").onclick = () => pkSaveProblem(true);
+  document.querySelectorAll("#pkPin .pk-key").forEach(b => { b.onclick = () => pkKeyTap(b.dataset.d); });
+  $("#pkKeep").onclick = pkCloseSubmit;
+  $("#pkSend").onclick = pkSend;
+  $("#pkAll").onclick = pkOpenBoard;
+  $("#pkSubmit").onclick = pkOpenSubmit;
+  $("#pkBoardClose").onclick = () => $("#pkBoardOv").classList.remove("show");
+  $("#pkBoardOv").onclick = e => { if(e.target.id === "pkBoardOv") $("#pkBoardOv").classList.remove("show"); };
+  window.addEventListener("resize", () => { if(PK.port !== (window.innerHeight > window.innerWidth)) packRender(); else pkFades(); });
+  setInterval(() => { if(PK.notReady) pkLoad(); }, 2*60*1000);   /* not ready: look again every 2 minutes */
+  pkLoad();
+}
+/* load() calls this when sp.json is done: the pack view never shows the pull list */
+function packScreen(loadedOk){
+  if(PK.data || PK.notReady) packRender();
+  return true;
+}
+/* checkForUpdates (every 10 minutes and on wake) for the pack view */
+async function packCheckForUpdates(){
+  if(PK.prompt) return;
+  if(!PK.data){ await pkLoad(); return; }          /* not ready yet: try again now */
+  const res = await pkFetch();
+  if(res.err === "network" || res.sig === PK.sig) return;
+  if($("#pkProbOv").classList.contains("show") || $("#pkSubOv").classList.contains("show")){
+    PK.prompt = true;
+    bannerEl.textContent = PK_NEW.newSheet;
+    bannerEl.className = "banner show warn";
+    bannerEl.style.cursor = "pointer";
+    bannerEl.onclick = () => location.reload();
+    return;
+  }
+  location.reload();   /* marks are kept on the iPad, so nothing is lost */
 }
 
 /* ---- auto-refresh ----
@@ -1197,6 +2080,7 @@ function msTo4am(){
 setTimeout(() => location.reload(), msTo4am());
 let updatePromptShown = false;
 async function checkForUpdates(){
+  if(STATION === "pack") return packCheckForUpdates();   // v5.12: the pack view checks data/pack.json
   if(updatePromptShown) return;
   const sigs = {};
   await Promise.all(CONFIG.SOURCES.map(async url => {
