@@ -241,6 +241,9 @@
   @media (orientation: portrait){ body.stv-pack .bar{width:120px} }
   .pk-demo{flex:0 0 auto;padding:5px 16px;font-size:13px;font-weight:700;text-align:center;
     background:#3a2e14;color:#f0c96b;border-bottom:1px solid #6b5320}
+  .pk-demo button{position:relative;margin:0 0 0 12px;padding:1px 12px;border-radius:999px;border:1px solid #8a6c2a;
+    background:transparent;color:#f0c96b;font:inherit;line-height:1.4;cursor:pointer;touch-action:manipulation}
+  .pk-demo button::after{content:"";position:absolute;left:-10px;right:-10px;top:-10px;bottom:-10px}
   /* tab strip: one tab per order, sideways scroll with edge fades */
   .pk-strip{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:10px 14px;
     scrollbar-width:none;-webkit-overflow-scrolling:touch;min-height:73px}
@@ -309,7 +312,14 @@
   .pk-cap{flex:0 0 auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:700;
     text-transform:uppercase;letter-spacing:.6px}
   .pk-cap i{flex:1;height:1px;background:var(--line)}
-  .pk-steps{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto}
+  .pk-stepwrap{flex:0 1 auto;min-height:0;position:relative;display:flex;flex-direction:column}
+  .pk-steps{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .pk-steps > *{flex:0 0 auto}
+  .pk-smore{position:absolute;left:0;right:0;bottom:0;height:46px;display:none;align-items:flex-end;justify-content:center;
+    pointer-events:none;background:linear-gradient(180deg,rgba(20,31,66,0),#141f42 75%)}
+  .pk-smore.show{display:flex}
+  .pk-smore span{font-size:13px;font-weight:800;color:var(--ink);background:var(--panel2);border:1px solid #4a5a85;
+    border-radius:20px;padding:3px 12px}
   .pk-step{display:flex;gap:10px;align-items:flex-start}
   .pk-step b{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--panel2);border:1px solid #4a5a85;
     display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
@@ -327,6 +337,31 @@
   .pk-main.port .pk-btns{flex-direction:row;gap:12px}
   .pk-main.port .pk-done{flex:2}
   .pk-main.port .pk-prob{flex:1;height:64px}
+  /* An iPad on its side is too short for one button above the other with every packing step in view (the
+     status bar, the home bar and Safari's own bars take height). Under 900 px high the two buttons sit side
+     by side, as they do upright, and the panel is a little wider and tighter. Taller screens keep them stacked. */
+  @media (orientation: landscape) and (max-height: 900px){
+    .pk-left{width:min(460px,45vw);padding:12px;gap:10px}
+    .pk-left .pk-steps{gap:8px}
+    .pk-left .pk-oc{min-width:68px;padding:4px 8px 5px}
+    .pk-left .pk-oc b{font-size:26px}
+    .pk-left .pk-btns{flex-direction:row;gap:10px}
+    .pk-left .pk-done{flex:2;min-width:0;line-height:1.15}
+    .pk-left .pk-prob{flex:1;min-width:0;height:64px}
+    .pk-left .pk-prob.on{flex-direction:column;gap:0}
+    /* the Submit dialog with its PIN pad is taller than that screen: summary on the left, pad on the right,
+       so Send report never falls below the edge */
+    .pk-mod.sub.pin{width:880px;display:grid;grid-template-columns:minmax(0,1fr) 304px;
+      grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:24px}
+    .pk-mod.sub.pin > h2{grid-column:1;grid-row:1}
+    .pk-mod.sub.pin > p{grid-column:1;grid-row:2}
+    .pk-mod.sub.pin > .pk-srows{grid-column:1;grid-row:3;align-self:start;max-height:100%;overflow-y:auto;margin-bottom:0}
+    .pk-mod.sub.pin > .pk-pin{grid-column:2;grid-row:1 / span 3;align-self:center;margin-bottom:0}
+    .pk-mod.sub.pin > .pk-say{grid-column:1 / -1;grid-row:4;margin:12px 0 0}
+    .pk-mod.sub.pin > .pk-mbtns{grid-column:1 / -1;grid-row:5}
+    .pk-mod.sub.pin .pk-dots{gap:6px}
+    .pk-mod.sub.pin .pk-dot{width:32px;height:44px}
+  }
   /* card list: scrolls, with a "more below" pill while there is more */
   .pk-right{flex:1;min-width:0;min-height:0;position:relative;display:flex;flex-direction:column}
   .pk-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px}
@@ -1503,11 +1538,14 @@ const PK_NEW = {   /* wording the spec added after the mock-up */
   notReady: "Pack details are not ready yet",
   notReadySub: "They arrive with the morning pull sheet. This screen checks again by itself.",
   newSheet: "A new sheet was published. Tap here to refresh.",
-  demoBanner: "Demo. Sample orders and sample prices. Nothing is sent."
+  demoBanner: "Demo. Sample orders and sample prices. Nothing is sent.",
+  demoReset: "Start over",
+  demoResetSure: "Tap again to clear the marks"
 };
 const PK = {
   demo: false, data: null, orders: [], state: null, open: null, sig: undefined, notReady: null,
-  lockUntil: 0, prompt: false, port: false, mem: {}, sheet: null, pin: "", sending: false, scrollFor: null
+  lockUntil: 0, prompt: false, port: false, mem: {}, sheet: null, pin: "", sending: false, scrollFor: null,
+  day: null, resetAt: 0, mores: null
 };
 const PK_SVG = {
   check: (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12.5 10 17.5 19 7"></polyline></svg>`,
@@ -1570,7 +1608,8 @@ function pkSetData(j){
   PK.orders = j.orders.filter(o => o && typeof o === "object").map(pkNormOrder)
     .map((o, i) => ({o, i})).sort((a, b) => (pkRank(a.o) - pkRank(b.o)) || (a.o.n !== null && b.o.n !== null ? a.o.n - b.o.n : 0) || (a.i - b.i))
     .map(x => x.o);
-  PK.state = pkReadState(j.date);
+  PK.day = PK.demo ? todayStr() : j.date;     /* the demo's marks start fresh each day, as a real day's do */
+  PK.state = pkReadState(PK.day);
   const keys = PK.orders.map(pkKey);
   Object.keys(PK.state.orders).forEach(k => { if(!keys.includes(k)) delete PK.state.orders[k]; });
   if(!keys.includes(PK.open)) PK.open = keys.includes(PK.state.open) ? PK.state.open : (keys[0] || null);
@@ -1622,7 +1661,7 @@ function pkReadState(date){
 function pkSave(){
   if(!PK.state || !PK.data) return;
   PK.state.open = PK.open;
-  const key = pkPrefix() + PK.data.date, val = JSON.stringify(PK.state);
+  const key = pkPrefix() + PK.day, val = JSON.stringify(PK.state);
   PK.mem[key] = val;
   try{ localStorage.setItem(key, val); }catch(e){}
 }
@@ -1735,7 +1774,11 @@ function pkRenderMain(){
     + (PK.port ? "" : tag));
   const ship = pkEl("div", "pk-ship" + (ins.hold ? " hold" : ""), ins.icon + `<span>${esc(ins.chip)}</span>`);
   const cap = t => pkEl("div", "pk-cap", `<span>${esc(t)}</span><i></i>`);
-  const steps = pkEl("div", "pk-steps", ins.steps.map((s, i) => `<div class="pk-step"><b>${i + 1}</b><span>${esc(s)}</span></div>`).join(""));
+  /* the steps scroll inside their own box on a short screen, with a "more below" pill so none is missed */
+  const stepList = pkEl("div", "pk-steps", ins.steps.map((s, i) => `<div class="pk-step"><b>${i + 1}</b><span>${esc(s)}</span></div>`).join(""));
+  const stepMore = pkEl("div", "pk-smore", `<span>${esc(pkL.moreBelow)}</span>`);
+  const steps = pkEl("div", "pk-stepwrap");
+  steps.appendChild(stepList); steps.appendChild(stepMore);
   /* the two buttons */
   const btns = pkEl("div", "pk-btns");
   const done = pkEl("button", "pk-done" + (m && m.status === "fulfilled" ? " on" : ""));
@@ -1783,7 +1826,10 @@ function pkRenderMain(){
   listEl.appendChild(main);
   scroll.scrollTop = keep;
   const upd = () => more.classList.toggle("show", scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 4);
-  scroll.onscroll = upd; upd();
+  const updS = () => stepMore.classList.toggle("show", stepList.scrollTop + stepList.clientHeight < stepList.scrollHeight - 4);
+  scroll.onscroll = upd; stepList.onscroll = updS;
+  PK.mores = () => { upd(); updS(); };
+  PK.mores();
 }
 function pkRow(l, alt, ct){
   const row = pkEl("div", "pk-row" + (alt ? " alt" : ""));
@@ -1921,6 +1967,7 @@ function pkOpenSubmit(){
   $("#pkSRows").innerHTML = rows.map(r => `<div class="pk-srow"><i class="${r[0]}"></i><div><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div></div>`).join("");
   PK.pin = ""; PK.sending = false;
   $("#pkPin").style.display = pkOn() ? "" : "none";
+  $("#pkSubOv .pk-mod").classList.toggle("pin", pkOn());    /* with the PIN pad the dialog goes two columns on a short screen */
   pkSay(pkOn() ? "" : PK_NEW.off, false);
   pkPinPaint();
   $("#pkSubOv").classList.add("show");
@@ -1996,12 +2043,35 @@ function pkOpenBoard(){
   $("#pkBoardOv").classList.add("show");
 }
 
+/* Demo only: two taps on Start over clear the demo's marks (the button exists only with &demo=1) */
+function pkDemoReset(){
+  const b = $("#pkDemoReset");
+  if(!PK.demo || !b) return;
+  if(Date.now() >= PK.resetAt){                 /* first tap: ask once more, for 4 seconds */
+    PK.resetAt = Date.now() + 4000;
+    b.textContent = PK_NEW.demoResetSure;
+    setTimeout(() => { if(Date.now() >= PK.resetAt){ PK.resetAt = 0; b.textContent = PK_NEW.demoReset; } }, 4100);
+    return;
+  }
+  PK.resetAt = 0;
+  b.textContent = PK_NEW.demoReset;
+  if(!PK.state || !PK.data) return;
+  PK.state.orders = {}; PK.state.lastSent = null;
+  PK.open = PK.orders.length ? pkKey(PK.orders[0]) : null;
+  PK.scrollFor = null;
+  pkSave(); packRender();
+}
+
 /* ---------- hooks called from the v5.11 station code ---------- */
 function packInit(){
   try{ PK.demo = new URLSearchParams(location.search).get("demo") === "1"; }catch(e){ PK.demo = false; }
   const ls = document.querySelectorAll("header .overall .stat .l");
   [pkL.statFulfilled, pkL.statProblems, pkL.statOrders].forEach((t, i) => { if(ls[i]) ls[i].textContent = t; });
-  if(PK.demo) document.querySelector("header").insertAdjacentElement("afterend", pkEl("div", "pk-demo", esc(PK_NEW.demoBanner)));
+  if(PK.demo){
+    document.querySelector("header").insertAdjacentElement("afterend", pkEl("div", "pk-demo",
+      `<span>${esc(PK_NEW.demoBanner)}</span><button type="button" id="pkDemoReset">${esc(PK_NEW.demoReset)}</button>`));
+    $("#pkDemoReset").onclick = pkDemoReset;
+  }
   tabsEl.innerHTML = `<div class="pk-strip" id="pkStrip"></div><div class="pk-fade l" id="pkFadeL"></div><div class="pk-fade r" id="pkFadeR"></div>`;
   $("#pkStrip").addEventListener("scroll", pkFades, {passive:true});
   const ft = $("footer");
@@ -2035,7 +2105,9 @@ function packInit(){
   $("#pkSubmit").onclick = pkOpenSubmit;
   $("#pkBoardClose").onclick = () => $("#pkBoardOv").classList.remove("show");
   $("#pkBoardOv").onclick = e => { if(e.target.id === "pkBoardOv") $("#pkBoardOv").classList.remove("show"); };
-  window.addEventListener("resize", () => { if(PK.port !== (window.innerHeight > window.innerWidth)) packRender(); else pkFades(); });
+  window.addEventListener("resize", () => {
+    if(PK.port !== (window.innerHeight > window.innerWidth)) packRender(); else { pkFades(); if(PK.mores) PK.mores(); }
+  });
   setInterval(() => { if(PK.notReady) pkLoad(); }, 2*60*1000);   /* not ready: look again every 2 minutes */
   pkLoad();
 }
