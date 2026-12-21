@@ -118,6 +118,13 @@
   /* v5.10: a bag row's name wraps instead of being cut, so its collector number always shows */
   .name.bagname{white-space:normal;overflow:visible}
   .name.bagname .num{white-space:nowrap}
+  /* v5.13: a sealed row's title wraps instead of being cut, and its finish shows as a chip in front of
+     the title: FOIL solid, NONFOIL hollow (the pack view's .pk-chip convention), CHECK FINISH amber */
+  .name.sealedname{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  .fin{display:inline-block;margin-right:8px;padding:0 8px;border-radius:6px;font-weight:900;letter-spacing:.4px;white-space:nowrap}
+  .fin.foil{background:var(--foil);color:#1a1a1a}
+  .fin.nf{background:transparent;border:2px solid #c6d0e6;color:#f2f5fc}
+  .fin.chk{background:#f0c96b;color:#2a1c00}
   @media (max-width: 900px){ .tag{min-width:54px;font-size:13px;padding:7px 8px} }
 
   .actions{flex:0 0 auto;display:flex;gap:10px}
@@ -550,7 +557,15 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.12 · 2026-12-20)
+   Geary's Games: interactive pull sheet  (v5.13 · 2026-12-21)
+   - v5.13 (2026-12-21): sealed products (Ryan: titles too long to tell a
+     sealed Secret Lair's foil from nonfoil). A sealed row's title wraps
+     instead of being cut, and its finish shows as a chip in front of the
+     title, FOIL (solid) or NONFOIL (hollow), read from the title and
+     checked against "finish"; CHECK FINISH when the two disagree; no chip
+     when the title does not say and the data is not foil. The bare "#" is
+     dropped on a sealed row with no number. Every other row, the data
+     contract and the report are unchanged.
    - v5.12 (2026-12-20): packing station view, ?station=pack (Ryan approved the
      mock-up Dec 20). New code only; the other addresses are exactly as v5.11.
    - v5.11 (2026-12-20): station views and order numbers (Ryan: pull by
@@ -745,6 +760,22 @@ const RARITY_NAMES = {N:"Common",C:"Common",U:"Uncommon",R:"Rare",M:"Mythic",S:"
 const $ = s => document.querySelector(s);
 const tabsEl = $("#tabs"), listEl = $("#list"), bannerEl = $("#banner");
 const isFoil = c => String(c.finish||"").toUpperCase().includes("FOIL");
+/* v5.13: sealed rows. The finish chip reads the title first and checks it against "finish" */
+function isSealedRow(c){ return boxOf(c) === "SEALED" || String(c.cond||"").trim().toLowerCase() === "sealed"; }
+/* what the TITLE says: "FOIL", "NF", or "" when it says neither or both */
+function titleFinish(c){
+  const t = String(c.name||"").toLowerCase();
+  const non = /non[\s-]?foil/.test(t);
+  const foil = /foil/.test(t.replace(/non[\s-]?foil/g, " "));
+  return non === foil ? "" : (foil ? "FOIL" : "NF");
+}
+function sealedFinChip(c){
+  const tf = titleFinish(c), df = isFoil(c) ? "FOIL" : "NF";
+  if(tf && tf !== df) return '<span class="fin chk">CHECK FINISH</span>';
+  if(tf === "NF") return '<span class="fin nf">NONFOIL</span>';
+  if(tf === "FOIL" || df === "FOIL") return '<span class="fin foil">FOIL</span>';
+  return "";   // title silent and data says nonfoil: not known, so no chip
+}
 const qtyOf = c => Math.max(1, parseInt(c.qty,10) || 1);
 let CARDS = [], ST = {}, activeColor = null, sheetDate = null;
 let shownBox = null;   // v5.6: box the list was last scrolled for
@@ -1116,12 +1147,13 @@ function rowEl(c){
     ? `<div class="pm">${p?`<span class="pp">${p} pulled</span>`:""}${p&&m?" · ":""}${m?`<span class="mm">${m} missing</span>`:""}${(p+m<q)?` · ${q-p-m} left`:""}</div>` : "";
   const pullLabel = q===1 ? (p?"✓ Pulled":"Pull") : (p>=q-m && p>0 ? `✓ Pull ${p}/${q}` : `Pull ${p}/${q}`);
   const missLabel = q===1 ? (m?"✕ Missing":"Missing") : `Missing ${m}/${q}`;
+  const sealed = isSealedRow(c) && !bag && !slots.length;   // v5.13
   row.innerHTML = `${STATION ? ordChipHtml(c) : ""}
     <div class="body">
       ${thumbHtml(c)}
       <div class="qty">${q}</div>
       <div class="info">
-        <div class="name${bag?" bagname":""}"><span class="pn">#${c._pn||"?"}</span>${slots.length?`<span class="slot">${esc(slots.join(" "))}</span>`:""}${bag?`<span class="slot bag">slot ${bagSlot(c)===null?"?":bagSlot(c)}</span>`:""}${esc(c.name)} <span class="num">#${esc(c.num||"")}</span>${isFoil(c)?'<span class="fo">FOIL</span>':''}</div>
+        <div class="name${bag?" bagname":""}${sealed?" sealedname":""}"><span class="pn">#${c._pn||"?"}</span>${slots.length?`<span class="slot">${esc(slots.join(" "))}</span>`:""}${bag?`<span class="slot bag">slot ${bagSlot(c)===null?"?":bagSlot(c)}</span>`:""}${sealed?sealedFinChip(c):""}${esc(c.name)}${sealed&&!c.num?"":` <span class="num">#${esc(c.num||"")}</span>`}${isFoil(c)&&!sealed?'<span class="fo">FOIL</span>':''}</div>
         <div class="meta">${bits.join(" · ")}</div>
         ${prog}
       </div>
