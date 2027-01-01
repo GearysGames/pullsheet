@@ -557,7 +557,14 @@
 
 <script>
 /* ============================================================
-   Geary's Games: interactive pull sheet  (v5.13 · 2026-12-21)
+   Geary's Games: interactive pull sheet  (v5.14 · 2027-01-01)
+   - v5.14 (2027-01-01): the packing station's reports are on (Ryan). Submit on
+     ?station=pack posts to the same Google script as the pull reports, with the
+     packer PIN, and counts as sent only when that script says it took a pack
+     report. Until data/pack.json says "marking":"live" the 5:00 PM run only
+     compares, so the Submit dialog says to keep marking in ShadowPOS. A
+     Fulfilled that was sent stays; a Problem can still follow it. The pull
+     views' Submit reads the script's answer before it celebrates.
    - v5.13 (2026-12-21): sealed products (Ryan: titles too long to tell a
      sealed Secret Lair's foil from nonfoil). A sealed row's title wraps
      instead of being cut, and its finish shows as a chip in front of the
@@ -669,7 +676,8 @@ const CONFIG = {
   REPORT_TO: "ryan@gearysgames.com",
   SOURCES: ["data/sp.json"],  /* v5.3: legacy data/ct.json dropped — CT cards ride sp.json with src badges since 2026-08-29 */
   REQUIRE_TODAY: true,
-  PACK_ENDPOINT: "", PACK_SOURCE: "data/pack.json", PACK_DEMO: "data/pack_demo.json"   /* v5.12 */
+  PACK_ENDPOINT: "https://script.google.com/macros/s/AKfycbwDnGZHyvulmnxcOw6qif6lPtLD3u8cp0gy7esiiK-F1eMc73gasLxz9-O38cORQCMDqg/exec",   /* v5.14: the same script */
+  PACK_SOURCE: "data/pack.json", PACK_DEMO: "data/pack_demo.json"   /* v5.12 */
 };
 
 /* v5.11: station view from the address (?station=bulk / singles / key). Anything else = null =
@@ -1315,8 +1323,14 @@ function submitReport(){
   fetch(CONFIG.REPORT_ENDPOINT, {
     method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
     body: JSON.stringify(payload)
-  }).then(r=>{ if(r.ok) celebrate();
-    else toast("Send failed ("+r.status+"). Try again.", true);
+  }).then(r=>{
+    if(!r.ok){ toast("Send failed ("+r.status+"). Try again.", true); return; }
+    return r.text().then(t=>{   /* v5.14: the script's own answer counts, not only that something answered */
+      let a = null; try{ a = JSON.parse(t); }catch(e){}
+      if(a && a.ok === true){ celebrate(); return; }
+      toast("The report did not go out. Try again.", true);
+      console.log("PULL REPORT:", JSON.stringify(payload,null,2));
+    });
   }).catch(()=>{ toast("Network error — try again.", true);
     console.log("PULL REPORT:", JSON.stringify(payload,null,2)); });
 }
@@ -1562,6 +1576,9 @@ const PK_NEW = {   /* wording the spec added after the mock-up */
   removeProblem: "Remove problem",
   lastSent: "Last report sent {time}",
   off: "Reports are not switched on yet. Keep marking orders in ShadowPOS as today.",
+  subTest: "Test days: keep marking each order fulfilled in ShadowPOS yourself. At 5:00 PM this report is compared with that. Problems go to Ryan by email.",
+  sentStays: "Already sent as Fulfilled. If something is wrong, tap Problem.",
+  stillSent: "Ryan still has this problem. Tap Fulfilled, then Submit again.",
   demoSent: "Demo. Nothing was sent.",
   sent: "Pack report sent.",
   wrongPin: "Wrong PIN. Try again.",
@@ -1669,7 +1686,8 @@ async function pkLoad(){
   packRender();
 }
 
-/* ---------- progress on this iPad: {v:1, date, orders:{"<n or kind>|<code>":{status, at, reason, card, note}}, lastSent, open} ---------- */
+/* ---------- progress on this iPad: {v:1, date, orders:{"<n or kind>|<code>":{status, at, reason, card, note}}, lastSent, open,
+   out:{"<the same key>": the status the last report had for it}} (out since v5.14) ---------- */
 function pkPrefix(){ return PK.demo ? "gg-pack-demo:" : "gg-pack:"; }
 function pkReadState(date){
   const key = pkPrefix() + date;
@@ -1688,6 +1706,7 @@ function pkReadState(date){
   try{ s = JSON.parse(raw); }catch(e){ s = null; }
   if(!s || s.v !== 1 || s.date !== date || !s.orders || typeof s.orders !== "object")
     s = {v:1, date, orders:{}, lastSent:null, open:null};
+  if(!s.out || typeof s.out !== "object") s.out = {};
   return s;
 }
 function pkSave(){
@@ -1935,6 +1954,7 @@ function pkDoneTap(o){
   if(pkLocked()) return;
   PK.lockUntil = Date.now() + 700;     /* a double tap must never mark two orders */
   const k = pkKey(o), m = pkMark(o);
+  if(m && m.status === "fulfilled" && PK.state.out[k] === "fulfilled"){ toast(PK_NEW.sentStays); return; }   /* v5.14: the run goes by what was sent */
   if(m && m.status === "fulfilled") delete PK.state.orders[k];      /* tap again: the mark comes off, no move */
   else {
     PK.state.orders[k] = {status:"fulfilled", at:new Date().toISOString()};
@@ -1975,12 +1995,13 @@ function pkProbPaint(){
 function pkCloseProblem(){ $("#pkProbOv").classList.remove("show"); pkProb = null; }
 function pkSaveProblem(remove){
   if(!pkProb || (!remove && !pkProb.reason)) return;
-  const k = pkKey(pkProb.o);
-  if(remove) delete PK.state.orders[k];
-  else PK.state.orders[k] = {status:"problem", at:new Date().toISOString(), reason:pkProb.reason, card:pkProb.card,
-    note:String($("#pkNote").value || "").trim().slice(0, 200)};
+  const k = pkKey(pkProb.o), at = new Date().toISOString(), out = PK.state.out[k];
+  if(remove && out === "fulfilled") PK.state.orders[k] = {status:"fulfilled", at};    /* v5.14: the last report said Fulfilled, so without the problem it is that again */
+  else if(remove) delete PK.state.orders[k];
+  else PK.state.orders[k] = {status:"problem", at, reason:pkProb.reason, card:pkProb.card, note:String($("#pkNote").value || "").trim().slice(0, 200)};
   PK.lockUntil = Date.now() + 700;
   pkCloseProblem(); pkSave(); packRender();
+  if(remove && out === "problem") toast(PK_NEW.stillSent);
 }
 
 /* Submit dialog */
@@ -1997,6 +2018,7 @@ function pkOpenSubmit(){
     ? pkName(open[0]) + " · stays open, send it later"
     : pkList(open.map(pkName)) + " · stay open, send them later"]);
   $("#pkSRows").innerHTML = rows.map(r => `<div class="pk-srow"><i class="${r[0]}"></i><div><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div></div>`).join("");
+  $("#pkSubNote").textContent = PK.demo || PK.data.marking === "live" ? PKC.submitDialog.sub : PK_NEW.subTest;   /* v5.14 */
   PK.pin = ""; PK.sending = false;
   $("#pkPin").style.display = pkOn() ? "" : "none";
   $("#pkSubOv .pk-mod").classList.toggle("pin", pkOn());    /* with the PIN pad the dialog goes two columns on a short screen */
@@ -2018,13 +2040,14 @@ function pkKeyTap(d){
   pkPinPaint();
 }
 function pkCloseSubmit(){ $("#pkSubOv").classList.remove("show"); PK.pin = ""; PK.sending = false; pkPinPaint(); }
-function pkSent(msg){
+function pkSent(msg, rep){
+  rep.orders.forEach(r => { PK.state.out[(r.n !== null ? r.n : r.kind) + "|" + r.code] = r.status; });   /* v5.14: what Ryan's side has now */
   PK.state.lastSent = new Date().toISOString();
   pkSave(); pkCloseSubmit(); packRender(); toast(msg);
 }
 async function pkSend(){
   if(!pkOn() || PK.sending || PK.pin.length < 4) return;
-  if(PK.demo){ pkSent(PK_NEW.demoSent); return; }           /* demo: no request at all */
+  if(PK.demo){ pkSent(PK_NEW.demoSent, packBuildReport("")); return; }           /* demo: no request at all */
   PK.sending = true; pkPinPaint();
   const payload = packBuildReport(PK.pin);
   let ans = null;
@@ -2034,9 +2057,10 @@ async function pkSend(){
     if(r.ok){ try{ ans = JSON.parse(await r.text()); }catch(e){ ans = null; } }
   }catch(e){ ans = null; }
   PK.sending = false;
-  if(ans && ans.ok === true){ pkSent(PK_NEW.sent); return; }   /* only ok:true counts as sent */
+  if(ans && ans.ok === true && ans.kind === "pack"){ pkSent(PK_NEW.sent, payload); return; }   /* only a script that knows pack reports counts */
   if(ans && ans.ok === false && ans.error === "pin"){ PK.pin = ""; pkSay(PK_NEW.wrongPin, true); }
   else if(ans && ans.ok === false && ans.error === "locked"){ PK.pin = ""; pkSay(PK_NEW.locked, true); }
+  else if(ans && ans.ok === false && ans.error === "off"){ PK.pin = ""; pkSay(PK_NEW.off, true); }
   else pkSay(PK_NEW.notConfirmed, true);
   pkPinPaint();
 }
@@ -2088,7 +2112,7 @@ function pkDemoReset(){
   PK.resetAt = 0;
   b.textContent = PK_NEW.demoReset;
   if(!PK.state || !PK.data) return;
-  PK.state.orders = {}; PK.state.lastSent = null;
+  PK.state.orders = {}; PK.state.out = {}; PK.state.lastSent = null;
   PK.open = PK.orders.length ? pkKey(PK.orders[0]) : null;
   PK.scrollFor = null;
   pkSave(); packRender();
@@ -2118,7 +2142,7 @@ function packInit(){
     + `<div class="pk-fld"><label class="pk-lbl" for="pkNote">${esc(P.noteLabel)}</label><textarea class="pk-note" id="pkNote" rows="2" maxlength="200"></textarea></div>`
     + `<div class="pk-mbtns"><button type="button" id="pkProbCancel">${esc(P.cancel)}</button><button type="button" class="go red" id="pkProbSave">${esc(P.save)}</button></div>`
     + `<button type="button" class="pk-rm" id="pkRemove">${esc(PK_NEW.removeProblem)}</button></div></div>`
-    + `<div class="pk-ov" id="pkSubOv"><div class="pk-mod sub"><h2>${esc(D.title)}</h2><p>${esc(D.sub)}</p><div class="pk-srows" id="pkSRows"></div>`
+    + `<div class="pk-ov" id="pkSubOv"><div class="pk-mod sub"><h2>${esc(D.title)}</h2><p id="pkSubNote">${esc(D.sub)}</p><div class="pk-srows" id="pkSRows"></div>`
     + `<div class="pk-pin" id="pkPin"><span class="pk-lbl">${esc(D.pinLabel)}</span><div class="pk-dots" id="pkDots"></div><div class="pk-keys">`
     + "123456789".split("").map(d => `<button type="button" class="pk-key" data-d="${d}">${d}</button>`).join("")
     + `<div></div><button type="button" class="pk-key" data-d="0">0</button><button type="button" class="pk-key" data-d="del" aria-label="Clear">${PK_SVG.back}</button></div></div>`
